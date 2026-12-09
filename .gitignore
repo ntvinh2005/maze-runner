@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.pytest-*/
+.venv/
+dist/
+artifacts/production/
+*.pyc
+*.tmp
+artifacts/**/*.pt
+artifacts/**/*.prof
+artifacts/**/*.png
+!artifacts/screenshots/arena-desktop.png
+!artifacts/v2/cognition.png
+artifacts/video/
+

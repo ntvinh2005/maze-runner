@@ -1,0 +1,43 @@
+"""Validate JavaScript syntax and package a static workbench with measured artifacts."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from maze.__main__ import index_artifacts
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out",default=str(ROOT/"dist"))
+    args = parser.parse_args()
+    target = Path(args.out).resolve()
+    local_builds = {ROOT/"dist", ROOT/"artifacts"/"production"/"dist"}
+    if target == ROOT or target in ROOT.parents or (ROOT in target.parents and target not in local_builds):
+        raise ValueError("Choose dist or an independent output directory")
+    if target.exists() and any(target.iterdir()):
+        manifest = target/"manifest.json"
+        if not manifest.is_file() or not {"runs","replays","evaluations","tournaments"} <= set(
+                json.loads(manifest.read_text(encoding="utf8"))):
+            raise ValueError("Choose an empty directory or an existing workbench build.")
+    for script in (ROOT/"workbench").glob("*.mjs"):
+        subprocess.run(["node","--check",str(script)],check=True)
+    index = index_artifacts()
+    shutil.copytree(ROOT/"workbench",target/"workbench",dirs_exist_ok=True)
+    shutil.copyfile(ROOT/"workbench/index.html",target/"index.html")
+    (target/"manifest.json").write_text(json.dumps(index),encoding="utf8")
+    for path in {p for paths in index.values() for p in paths} | {
+            p.replace("run.json","metrics.jsonl") for p in index["runs"]}:
+        if (ROOT/path).is_file():
+            (target/path).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(ROOT/path,target/path)
+    print(f"Static workbench built at {target}")
+
+
+if __name__=="__main__":
+    main()
+

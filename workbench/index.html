@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121b18">
+  <title>The Maze — A World That Learns</title>
+  <link rel="stylesheet" href="/workbench/style.css">
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="#arena"><b class="emblem" aria-hidden="true">✳</b><span>THE MAZE<small>A WORLD THAT LEARNS</small></span></a>
+    <nav aria-label="Workbench">
+      <a href="#arena">Arena</a><a href="#lab">Training lab</a><a href="#evolution">Evolution</a>
+      <a href="#tournament">Tournament</a><a href="#observatory">Observatory</a>
+    </nav>
+    <span class="studio"><i></i> vibers <small>RESEARCH WORKBENCH</small></span>
+  </header>
+  <main>
+    <header class="intro"><div><p class="kicker">FIELD RECORDINGS / THE GLADE</p><h1 id="title">The Arena</h1></div>
+      <div id="arena-tools" class="tools"><label>Recording <select id="replays" aria-label="Recording"></select></label>
+      <button id="cinema" title="Toggle cinema mode">⛶ <span>Cinema</span></button></div>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <section id="arena">
+      <div class="layout">
+        <aside class="inspector panel">
+          <div class="panel-title">Agent inspector</div>
+          <div id="agents" class="agents"></div>
+          <div id="inspection" class="inspection"><p class="muted">Select a recorded Runner.</p></div>
+          <div class="overlays">
+            <label><input type="checkbox" id="trails" checked> Runner trails</label>
+            <label><input type="checkbox" id="vision"> Selected field of view</label>
+            <label><input type="checkbox" id="speech" checked> Chat bubbles</label>
+          </div>
+        </aside>
+        <div class="theatre">
+          <div id="hud" class="hud"></div>
+          <div class="cognition-controls">
+            <label for="cognition-mode">Cognition View</label>
+            <select id="cognition-mode"><option value="world">World</option><option value="memory">Runner knowledge</option><option value="split">Side by side</option></select>
+          </div>
+          <div class="board-wrap"><canvas id="maze" width="1000" height="1000" aria-label="Recorded maze state"></canvas>
+            <p id="stinger" class="stinger" aria-live="polite"></p><p id="empty">Loading recordings…</p>
+          </div>
+          <div class="transport">
+            <button id="play" class="primary" title="Play or pause (Space)">▶</button>
+            <button id="restart" title="Restart">↺</button>
+            <button id="step" title="Next tick">▸|</button>
+            <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Replay position">
+            <span id="tick">00 / 00</span>
+            <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+            <button id="export" title="Download current maze frame as PNG">↓ PNG</button>
+            <button id="camera" aria-pressed="false" title="Toggle selected Runner's corridor view">Follow</button>
+          </div>
+          <div id="markers" class="markers" aria-label="Timeline event markers"></div>
+        </div>
+        <aside class="journal">
+          <div class="panel administrator"><div class="eye" aria-hidden="true">◈</div>
+          <div><p class="kicker">ENVIRONMENT CONTROL</p><h2>The Administrator</h2><p id="admin-name" class="muted">—</p></div>
+          <dl id="admin-stats"></dl></div>
+          <div class="panel log"><div class="panel-title">Event journal</div><ol id="events"></ol></div>
+        </aside>
+      </div>
+      <footer><span><b>THE MAZE</b> / COOPERATIVE–ADVERSARIAL EXPERIMENT</span><span id="provenance">SIMULATION RECORDINGS</span></footer>
+    </section>
+    <section id="other" class="other" hidden></section>
+  </main>
+  <script type="module" src="/workbench/app.mjs"></script>
+</body>
+</html>

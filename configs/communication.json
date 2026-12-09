@@ -1,0 +1,17 @@
+{
+  "world": {
+    "size": 13,
+    "days": 3,
+    "ticks": 64,
+    "communication": true,
+    "shaping": 0.6
+  },
+  "training": {
+    "stage": 6,
+    "mode": "selfplay"
+  },
+  "budget": {
+    "steps": 100000,
+    "seconds": 300
+  }
+}

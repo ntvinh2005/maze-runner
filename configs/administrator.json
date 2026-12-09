@@ -1,0 +1,22 @@
+{
+  "world": {
+    "size": 9,
+    "days": 3,
+    "ticks": 36,
+    "budget": 2,
+    "artifacts": 2,
+    "family": "rooms",
+    "shaping": 0.6
+  },
+  "training": {
+    "stage": 4,
+    "mode": "admin",
+    "width": 48,
+    "envs": 8,
+    "epochs": 3
+  },
+  "budget": {
+    "steps": 10000,
+    "seconds": 60
+  }
+}

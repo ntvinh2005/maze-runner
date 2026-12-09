@@ -1,0 +1,21 @@
+{
+  "world": {
+    "size": 9,
+    "days": 3,
+    "ticks": 36,
+    "budget": 2,
+    "artifacts": 2,
+    "family": "rooms",
+    "shaping": 0.6
+  },
+  "training": {
+    "stage": 5,
+    "mode": "selfplay",
+    "width": 48,
+    "envs": 8
+  },
+  "budget": {
+    "steps": 30000,
+    "seconds": 180
+  }
+}

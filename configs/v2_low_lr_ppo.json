@@ -1,0 +1,35 @@
+{
+  "world": {
+    "size": 9,
+    "runners": 4,
+    "days": 3,
+    "ticks": 42,
+    "night_ticks": 10,
+    "artifacts": 1,
+    "puzzle": false,
+    "budget": 0,
+    "family": "rooms",
+    "patrols": 1,
+    "night_patrols": 2,
+    "patrol_period": 3,
+    "patrol_sight": 4,
+    "runner_health": 2,
+    "shaping": 0.65,
+    "survival_curriculum": true
+  },
+  "training": {
+    "mode": "runner",
+    "stage": 7,
+    "width": 48,
+    "envs": 10,
+    "epochs": 4,
+    "entropy": 0.02,
+    "keep": 5,
+    "target_kl": 0.005,
+    "learning_rate": 5E-05
+  },
+  "budget": {
+    "steps": 27000,
+    "seconds": 75
+  }
+}

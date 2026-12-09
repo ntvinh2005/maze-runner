@@ -1,0 +1,23 @@
+{
+  "world": {
+    "size": 9,
+    "runners": 1,
+    "days": 1,
+    "ticks": 48,
+    "artifacts": 0,
+    "puzzle": false,
+    "budget": 0,
+    "family": "rooms",
+    "shaping": 0.6
+  },
+  "training": {
+    "width": 48,
+    "envs": 12,
+    "epochs": 4,
+    "gate_episodes": 32
+  },
+  "budget": {
+    "steps": 100000,
+    "seconds": 240
+  }
+}

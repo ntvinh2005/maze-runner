@@ -1,0 +1,14 @@
+{
+  "world": {
+    "size": 17,
+    "days": 4,
+    "ticks": 40,
+    "budget": 3,
+    "patrols": 3,
+    "patrol_period": 3,
+    "patrol_stagger": 2
+  },
+  "training": {
+    "stage": 0
+  }
+}

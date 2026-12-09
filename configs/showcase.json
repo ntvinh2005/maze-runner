@@ -1,0 +1,13 @@
+{
+  "world": {
+    "size": 13,
+    "days": 5,
+    "ticks": 20,
+    "candidates": 16,
+    "budget": 3,
+    "family": "mixed"
+  },
+  "training": {
+    "stage": 0
+  }
+}

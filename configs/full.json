@@ -1,0 +1,11 @@
+{
+  "world": {},
+  "training": {
+    "stage": 6,
+    "mode": "selfplay"
+  },
+  "budget": {
+    "steps": 100000,
+    "seconds": 300
+  }
+}

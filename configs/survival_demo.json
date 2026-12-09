@@ -1,0 +1,21 @@
+{
+  "world": {
+    "size": 17,
+    "days": 8,
+    "ticks": 56,
+    "night_ticks": 18,
+    "budget": 3,
+    "patrols": 1,
+    "patrol_roam": true,
+    "night_patrols": 6,
+    "communication": true,
+    "signal_radius": 2,
+    "patrol_period": 2,
+    "patrol_stagger": 2,
+    "patrol_sight": 6,
+    "runner_health": 2
+  },
+  "training": {
+    "stage": 0
+  }
+}

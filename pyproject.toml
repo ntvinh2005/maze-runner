@@ -1,0 +1,9 @@
+[project]
+name = "the-maze"
+version = "0.1.0"
+description = "A cooperative-adversarial multi-agent reinforcement learning experiment"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
