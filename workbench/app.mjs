@@ -2,6 +2,7 @@ import {advance,at,important,eventText,verify,COLORS,NAMES,MOVES} from "./replay
 import {cat,render} from "./paint.mjs";
 import {follow} from "./follow.mjs";
 import {cognitionAt,drawCognition} from "./cognition.mjs";
+import {pace,presentationEvents,shot,timeline} from "./presentation.mjs";
 
 const $=id=>document.getElementById(id);
 const titles={arena:"The Arena",lab:"Training Lab",evolution:"Evolution Timeline",tournament:"Tournament",observatory:"Experiment Observatory"};
@@ -11,6 +12,7 @@ const num=value=>value==null?"—":new Intl.NumberFormat("en",{maximumFractionDi
 const file=path=>path.split("/").map(encodeURIComponent).join("/");
 const stamp=tick=>`T+${String(tick).padStart(3,"0")}`;
 let index={}, replay, selected=0, cursor=0, playing=false, page, last=-1, lastClock=0;
+let cuts=[],journalEvents=[];
 let labTimer, routeVersion=0, replayVersion=0, compareClock;
 const paths=new Map();
 
@@ -68,7 +70,9 @@ async function load(path){
     $("scrub").max=data.frames.length;
     $("admin-name").textContent=data.policies.admin;
     $("provenance").textContent=`SEED ${data.seed} / ${data.policies.runner.toUpperCase()}`;
-    const events=data.events.filter(e=>important.includes(e.kind));
+    cuts=timeline(data);
+    journalEvents=presentationEvents(data);
+    const events=journalEvents.filter(e=>important.includes(e.kind)||e.kind==="replan");
     $("events").innerHTML=events.map(e=>`<li data-tick="${e.tick}"><button data-jump="${e.tick}"><time>${stamp(e.tick)}</time>${esc(eventText(e))}</button></li>`).join("");
     $("markers").innerHTML=events.filter(e=>e.kind!=="escape").map(e=>`<button data-jump="${e.tick}" title="${esc(eventText(e))}">${stamp(e.tick)} ${esc(e.kind.replaceAll("_"," "))}</button>`).join("");
     renderAgents();
@@ -110,6 +114,7 @@ function inspect(whole,state){
     <p><b>${esc(goal?.goal[0])}</b> ${esc(goal?.goal[1]?.join(", "))} · ${whole-(goal?.tick??whole)}t elapsed</p>
     <p>Route ${cognition.snap.route.length} steps
     ${replay.cognition.interval&&goal?` · budget ${Math.max(0,replay.cognition.interval-(whole-goal.tick))}t`:""}</p>
+    ${goal?.route_cost!=null?`<p>Cost ${num(goal.route_cost)} · threat evidence ${num(goal.route_risk)} · stale ${pct(goal.route_uncertainty)}</p>`:""}
     ${previousGoal?`<p>Previous · ${esc(previousGoal.goal[0])} · ${esc(previousGoal.reason)}</p>`:""}
     <details open><summary>Goal candidates</summary>
     ${goal?.candidates.map((candidate,j)=>`<div class="prob"><span>${esc(candidate[0])}</span><span>${esc(candidate[1].join(", "))}</span><span>${goal.probabilities?pct(goal.probabilities[j]):"—"}</span></div>`).join("")??""}</details>
@@ -141,14 +146,15 @@ function inspect(whole,state){
 function paint(){
   if(!replay||page!=="arena")return;
   const whole=Math.floor(cursor);
-  const mode=$("cognition-mode").value;
+  const cinematic=document.body.classList.contains("cinema");
+  const mode=cinematic?"world":$("cognition-mode").value;
   if(mode!=="world"&&selected>=0){
     drawCognition($("maze"),replay,cursor,selected,mode);
   }else if($("camera").getAttribute("aria-pressed")==="true"&&selected>=0){
     follow($("maze"),replay,cursor,selected);
   }else{
     render($("maze"),replay,cursor,{selected,trails:$("trails").checked,vision:$("vision").checked,
-      speech:$("speech").checked});
+      speech:$("speech").checked,shot:shot(replay,cursor,$("shot-mode").value,selected,cuts)});
   }
   if(last===whole)return;
   last=whole;
@@ -174,7 +180,7 @@ function paint(){
     ["Last edit cost",shift?num(shift.cost):"—"],["Generation",replay.policies.generation??"—"],["Legal options",decision?.legal??"—"]]);
   $("scrub").value=whole;$("tick").textContent=`${whole} / ${replay.frames.length}`;
   $("events").querySelectorAll("li").forEach(row=>row.classList.toggle("pending",Number(row.dataset.tick)>whole));
-  const event=replay.events.findLast(e=>["night","dawn","shift","puzzle","patrol_hit","runner_eliminated","team_escape","team_defeat","timeout"].includes(e.kind)&&e.tick<=whole);
+  const event=journalEvents.findLast(e=>["night","dawn","shift","puzzle","patrol_hit","runner_eliminated","team_escape","team_defeat","timeout","artifact","replan"].includes(e.kind)&&e.tick<=whole);
   $("stinger").textContent=event&&whole-event.tick<6?eventText(event).toUpperCase():"";
   inspect(whole,state);
 }
@@ -182,7 +188,8 @@ function animation(now){
   const dt=lastClock?Math.min(100,now-lastClock):0;
   lastClock=now;
   if(playing&&page==="arena"&&replay){
-    cursor=advance(cursor,dt,+$("speed").value,replay.frames.length);
+    const pacing=$("story-pace").checked?pace(cursor,cuts):1;
+    cursor=advance(cursor,dt,+$("speed").value*pacing,replay.frames.length);
     paint();
     if(cursor>=replay.frames.length){playing=false;transport();}
   }
@@ -271,12 +278,15 @@ async function evolution(version){
 }
 function outcomeDetail(report){
   const s=report.summary;
-  return `<h3>${esc(report.labels?.runner)} vs ${esc(report.labels?.admin)}</h3>
+  const runner=report.labels?.runner||(report.checkpoint&&report.checkpoint!=="None"?report.checkpoint:"Runner");
+  const admin=report.labels?.admin||(report.admin_checkpoint&&report.admin_checkpoint!=="None"?report.admin_checkpoint:report.admin);
+  return `<h3>${esc(runner)} vs ${esc(admin)}</h3>
   <dl class="cardstats">${stats([["Episodes",s.episodes],["Escape",pct(s.escape_rate)],["95% Wilson",s.wilson95.map(pct).join(" – ")],
      ["Escaped fraction",pct(s.escaped_fraction)],["Puzzle",pct(s.puzzle_rate)],["Mean success ticks",num(s.success_ticks)],
-     ["Mean edits",num(s.mean_edits)],["Mean cost",num(s.mean_cost)],["Coverage",pct(s.coverage)]])}</dl>
+     ["Mean edits",num(s.mean_edits)],["Mean cost",num(s.mean_cost)],["Coverage",pct(s.coverage)],
+     ...(s.survival==null?[]:[["Survived",pct(s.survival)]])])}</dl>
   <p class="muted">${esc(report.split)} seeds ${report.episodes[0]?.seed}–${report.episodes.at(-1)?.seed}
-  · ${report.settings?.greedy===false?"sampled actions":"deterministic policy"} · memory ${report.settings?.memory===false?"reset each tick":"normal"} · communication ${esc(report.settings?.communication??"normal")}</p>
+  · ${report.settings?.greedy===false?"sampled actions":"deterministic policy"} · memory ${report.settings?.memory===false?"reset each tick":"normal"} · communication ${esc(report.settings?.communication??report.communication??"normal")}</p>
   ${(report.replays??[]).map(p=>`<button data-recording="${esc(p.replaceAll("\\","/"))}">Open ${esc(label(p))}</button>`).join(" ")}`;
 }
 async function tournament(version){
@@ -372,6 +382,7 @@ $("step").onclick=()=>{playing=false;transport();seek(Math.floor(cursor)+1);};
 $("scrub").oninput=()=>{playing=false;transport();seek(+$("scrub").value);};
 $("vision").onchange=$("trails").onchange=$("speech").onchange=paint;
 $("cognition-mode").onchange=paint;
+$("shot-mode").onchange=paint;
 $("cinema").onclick=cinema;
 $("camera").onclick=()=>{
   const active=$("camera").getAttribute("aria-pressed")!=="true";
@@ -409,12 +420,20 @@ try{
   await inventory();
   const list=index.replays??[];
   $("replays").innerHTML=options(list);
-  const requested=new URLSearchParams(location.search).get("replay");
+  const parameters=new URLSearchParams(location.search);
+  const requested=parameters.get("replay");
   const first=(requested&&list.find(p=>p.split("/").at(-2)===requested||p.endsWith("/"+requested)))
     || list.find(p=>p.includes("/showcase/")&&p.includes("escape"))
     || list.find(p=>p.includes("/balance/2-2/")&&p.includes("escape")) || list[0];
   await route();
-  if(first){$("replays").value=first;await load(first);}
+  if(first){
+    $("replays").value=first;
+    await load(first);
+    const camera=parameters.get("shot");
+    if(["wide","track","director"].includes(camera))$("shot-mode").value=camera;
+    const tick=Number(parameters.get("at"));
+    seek(Number.isFinite(tick)?tick:0);
+  }
   else $("empty").textContent="No recordings found. Generate an evaluation replay to begin.";
 }catch(ex){error(ex.message);$("empty").textContent="The artifact index could not be loaded.";}
 requestAnimationFrame(animation);

@@ -10,6 +10,8 @@ python -m maze workbench
 
 Open **http://127.0.0.1:8765/#arena**. Play the opening recording, or click **T+019 puzzle** to see Fen and Nettle stand on their plates. The opening team uses a privileged scripted planner. The **learned puzzle** recording shows a recurrent PPO team activating the plates and eventually timing out. One episode cannot establish intent or an emergent strategy. Every recording identifies the policies that produced it.
 
+On the V3 branch, [watch the learned 17 × 17 escape](http://127.0.0.1:8765/workbench/index.html?replay=v3-cinema-17/success.json&at=34&shot=director#arena). **Event focus** zooms on recorded encounters, **Event pacing** slows them during playback, and **Cinema** opens the 16:9 view. [V3 results, replay index and reproduction commands](docs/v3_report.md)
+
 - [Arena screenshot](artifacts/screenshots/arena-desktop.png)
 - [Experiment report](docs/experiment_report.md) · [Rules and architecture](docs/architecture.md) · [Research protocol](docs/research_protocol.md)
 - [V2 report and commands](docs/v2_report.md) · [Cognition View screenshot](artifacts/v2/cognition.png)

@@ -27,6 +27,7 @@ class Rules:
     communication: bool = False
     signal_radius: int = -1
     radio_memory: int = 0
+    radio_intentions: bool = False
     family: str = "mixed"
     shaping: float = 0
     gamma: float = .995
@@ -53,6 +54,7 @@ class Rules:
                 or self.runner_health < 0
                 or not 0 <= self.radio_memory <= 64
                 or (self.radio_memory and (not self.communication or self.signal_radius < 0))
+                or (self.radio_intentions and not self.radio_memory)
                 or (self.survival_curriculum and not self.night_ticks)
                 or min(self.patrol_period, self.patrol_radius, self.patrol_sight, self.patrol_stagger) < 1):
             raise ValueError("Unsupported world configuration")
@@ -319,13 +321,13 @@ class World:
         return (.25*(len(self.initial_artifacts)-len(self.artifacts))
                 + .35*int(self.rules.puzzle and self.solved) + .6*sum(self.escaped)/self.rules.runners)
 
-    def step(self, movements, messages=None, intervention="normal"):
+    def step(self, movements, messages=None, intervention="normal", *, intentions=None):
         if self.needs_admin or self.done:
             raise RuntimeError("World is awaiting an Administrator decision or has terminated")
         if len(movements) != self.rules.runners:
             raise ValueError("Expected one movement per Runner")
         phi = self.potential()
-        reports = radio.capture(self,messages) if self.rules.radio_memory else None
+        reports = radio.capture(self,messages,intentions) if self.rules.radio_memory else None
         was_night = self.night
         alive_before = sum(self.health) if self.rules.survival_curriculum else 0
         self.tick += 1
@@ -441,7 +443,8 @@ class World:
             # Relative message slots exclude the receiving agent itself.
             if self.rules.communication:
                 for k,j in enumerate((i+offset)%n for offset in range(1,n)):
-                    scalar[i,7+4*k+self.messages[i,j]] = 1
+                    message = int(self.messages[i,j])
+                    scalar[i,7+4*k+(message if message<4 else 0)] = 1
                     if self.rules.radio_memory:
                         for kind in range(1,4):
                             report = self.inboxes[i].get((j,kind))
@@ -454,6 +457,12 @@ class World:
                                         marker = .4 if kind==1 else -.4
                                         spatial[i,7,a-y+3,b-x+3] = marker*strength
         return spatial, scalar
+
+    def local_reports(self):
+        """Delivered packets in each receiver's current local coordinate frame."""
+        return [[radio.Report(r.kind,r.sender,r.tick,
+                              None if r.cell is None else (r.cell[0]-y,r.cell[1]-x))
+                 for r in inbox.values()] for (y,x),inbox in zip(self.positions,self.inboxes)]
 
     def global_observation(self):
         board = np.stack([self.board == t for t in range(5)]+[np.zeros_like(self.board)]*4).astype(np.float32)

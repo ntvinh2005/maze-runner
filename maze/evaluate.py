@@ -32,7 +32,7 @@ def digest(board,state):
 @torch.no_grad()
 def episode(rules, seed, runner="reference", admin="random", *, device="cpu", record=False,
             labels=None, greedy=True, memory=True, communication="normal",
-            policy_seed=None, controller=None):
+            policy_seed=None, controller=None, admin_strategy="greedy", admin_rollout=None):
     world = World(rules,seed)
     action_seed = seed if policy_seed is None else policy_seed
     rng = np.random.default_rng([action_seed,917])
@@ -54,30 +54,40 @@ def episode(rules, seed, runner="reference", admin="random", *, device="cpu", re
                       initial=world.snapshot(), frames=[])
         if rules.radio_memory:
             replay["radio_labels"] = list(REPORT_LABELS)
+            if rules.radio_intentions:
+                replay["radio_labels"].append("Heading here")
         elif runner=="local-radio":
             replay["radio_labels"] = list(RADIO_LABELS)
     while not world.done:
         admin_action = None
         admin_probs = None
+        intentions = None
         public_edit_window = bool(world.needs_admin and rules.budget and world.tick)
         if world.needs_admin:
             if isinstance(admin,str):
                 admin_action = scripted_admin(world,admin,rng)
             else:
                 obs = tensors(world.global_observation(),device)
-                logits,_ = admin(*(x[None] for x in obs))
-                distribution,action = sample(logits,greedy)
+                logits,admin_value = admin(*(x[None] for x in obs))
+                distribution,action = sample(logits,greedy if admin_strategy=="greedy" else False)
                 admin_action = int(action.item())
                 if record:
                     admin_probs = distribution.probs[0].tolist()
-            world.administer(admin_action)
+            cost = world.administer(admin_action)
+            if admin_rollout is not None and not isinstance(admin,str):
+                admin_rollout.append([*(x.cpu().numpy() for x in obs),admin_action,
+                                      distribution.log_prob(action).item(),admin_value.item(),cost])
         observation = world.local()
         message = [0]*n
         probabilities = None
         if controller is not None:
+            if hasattr(controller,"receive"):
+                controller.receive(world.local_reports())
             moves = controller.choose(observation,world.tick,public_edit_window,
                                       [world.active(i) for i in range(n)],
                                       [h/max(1,rules.runner_health) for h in world.health])
+            if hasattr(controller,"transmit"):
+                message,intentions = controller.transmit()
         elif isinstance(runner,str):
             if runner == "reference":
                 moves = reference(world)
@@ -104,7 +114,9 @@ def episode(rules, seed, runner="reference", admin="random", *, device="cpu", re
                 probabilities = distribution.probs.tolist()
         prev = world.positions.copy()
         active = [world.active(i) for i in range(n)]
-        reward,_ = world.step(moves,message,communication)
+        reward,admin_reward = world.step(moves,message,communication,intentions=intentions)
+        if admin_rollout is not None and admin_rollout:
+            admin_rollout[-1][-1] += admin_reward
         if controller is not None:
             controller.advance([(a-y,b-x) for (y,x),(a,b) in zip(prev,world.positions)],reward,
                                [world.active(i) for i in range(n)],world.done)
@@ -118,6 +130,8 @@ def episode(rules, seed, runner="reference", admin="random", *, device="cpu", re
         if record:
             replay["frames"].append(dict(state=world.snapshot(), move=moves, send=message, admin=admin_action,
                                          reward=reward, move_probs=probabilities, admin_probs=admin_probs))
+            if intentions is not None and any(p is not None for p in intentions):
+                replay["frames"][-1]["intentions"] = intentions
     for event in world.events:
         if event["kind"] == "shift":
             edits.append(event)
@@ -161,7 +175,8 @@ def verify_replay(replay):
     for frame in replay["frames"]:
         if frame["admin"] is not None:
             world.administer(frame["admin"])
-        reward,_ = world.step(frame["move"],frame["send"],replay["communication"])
+        reward,_ = world.step(frame["move"],frame["send"],replay["communication"],
+                              intentions=frame.get("intentions"))
         if json.loads(json.dumps(world.snapshot())) != frame["state"] or reward != frame["reward"]:
             raise ValueError(f"Replay diverged at tick {world.tick}")
     if not world.done or world.won!=replay["outcome"]["success"] or digest(world.board,world.snapshot())!=replay["final_hash"]:

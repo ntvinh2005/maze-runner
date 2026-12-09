@@ -17,7 +17,7 @@ class Report:
         return dict(kind=self.kind,sender=self.sender,tick=self.tick,cell=self.cell)
 
 
-def capture(world, messages):
+def capture(world, messages, intentions=None):
     if messages is None:
         return {}
     reports = {}
@@ -34,10 +34,18 @@ def capture(world, messages):
                 reports[sender] = Report(kind,sender,world.tick,cell)
         elif kind==3 and world.rules.night_ticks and (world.night or world.phase_clock<=.15):
             reports[sender] = Report(kind,sender,world.tick)
+        elif kind==4 and world.rules.radio_intentions and intentions is not None:
+            relative = intentions[sender]
+            if relative is not None:
+                cell = (origin[0]+relative[0],origin[1]+relative[1])
+                if all(0<=coordinate<world.rules.size for coordinate in cell):
+                    reports[sender] = Report(kind,sender,world.tick,cell)
     return reports
 
 
 def deliver(world, reports, intervention):
+    if intervention=="no-intentions":
+        reports = {sender:report for sender,report in reports.items() if report.kind!=4}
     for sender, report in reports.items():
         if world.active(sender):
             world.signals[sender] = report.kind

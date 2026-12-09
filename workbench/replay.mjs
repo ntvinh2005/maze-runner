@@ -35,6 +35,7 @@ export function eventText(e) {
     case "artifact": return `${NAMES[e.runner]} recovered a relic`;
     case "puzzle": return `${e.runners.map(i=>NAMES[i]).join(" + ")} unlocked the passage`;
     case "night": return "Night fell";
+    case "replan": return `${NAMES[e.runner]} replanned after seeing a blocked corridor`;
     case "dawn": return "Dawn · night patrols withdrew";
     case "runner_eliminated": return `${NAMES[e.runner]} was caught by patrol ${e.patrol+1}`;
     case "team_defeat": return "No active Runners remain";

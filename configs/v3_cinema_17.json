@@ -1,0 +1,24 @@
+{
+  "world": {
+    "size": 17,
+    "days": 5,
+    "ticks": 56,
+    "artifacts": 2,
+    "puzzle": true,
+    "budget": 3,
+    "family": "mixed",
+    "runner_health": 2,
+    "patrols": 1,
+    "night_patrols": 2,
+    "night_ticks": 12,
+    "patrol_period": 3,
+    "patrol_sight": 4,
+    "shaping": 0.65,
+    "survival_curriculum": true,
+    "communication": true,
+    "signal_radius": 2,
+    "radio_memory": 12,
+    "radio_intentions": true,
+    "patrol_roam": true
+  }
+}
