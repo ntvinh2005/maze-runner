@@ -53,7 +53,7 @@ def main():
         assert "Episodes" in page.locator("#match").text_content()
         page.locator("nav").get_by_text("Observatory").click()
         page.get_by_text("Plate participants",exact=True).wait_for()
-        page.locator("nav").get_by_text("Arena").click()
+        page.locator("nav").get_by_role("link",name="Arena",exact=True).click()
         page.route("**/artifacts/replays/balance/1-2/**",lambda request: request.fulfill(
             status=200,content_type="application/json",body="{}"))
         path = page.locator("#replays option").evaluate_all(

@@ -3,15 +3,19 @@ __pycache__/
 .pytest-*/
 .venv/
 dist/
+node_modules/
 artifacts/production/
 *.pyc
 *.tmp
 artifacts/**/*.pt
+!artifacts/v4-training/runner/best.pt
+!artifacts/v4-training/survival/best.pt
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
 !artifacts/v2/cognition.png
 !artifacts/v3/cinema.png
 !artifacts/v31/route-blocked.png
+!artifacts/v4/screens/*.png
 artifacts/video/
 

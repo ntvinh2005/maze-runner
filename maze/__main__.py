@@ -5,6 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
+from threading import BoundedSemaphore
 import time
 from urllib.parse import urlsplit
 
@@ -71,22 +72,90 @@ def index_artifacts():
             for kind,pattern in patterns.items()}
 
 
+def index_v4():
+    from .v4_match import ADMINS, CHECKPOINTS, RUNNERS, V31_CHECKPOINT
+    return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
+                                  for p in (ROOT/"artifacts/v4/recordings").glob("*.json")),
+                runners={k:v for k,v in RUNNERS.items() if k not in CHECKPOINTS or (ROOT/CHECKPOINTS[k]).is_file()},
+                admins={k:v for k,v in ADMINS.items() if k!="transferred" or (ROOT/V31_CHECKPOINT).is_file()},
+                legacy=index_artifacts()["replays"],matches=True)
+
+
 class Handler(SimpleHTTPRequestHandler):
+    match_slot = BoundedSemaphore(1)
+
+    def send_json(self,value,status=200):
+        payload = json.dumps(value,separators=(",",":")).encode()
+        self.send_response(status)
+        self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path=="/api/artifacts":
-            payload = json.dumps(index_artifacts()).encode()
-            self.send_response(200)
-            self.send_header("Content-Type","application/json")
-            self.send_header("Cache-Control","no-store")
-            self.send_header("Content-Length",str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
+            self.send_json(index_artifacts())
+        elif path=="/api/v4":
+            self.send_json(index_v4())
         elif path=="/":
             self.path = "/workbench/index.html"
             super().do_GET()
         else:
             super().do_GET()
+
+    def do_POST(self):
+        if urlsplit(self.path).path!="/api/v4/matches":
+            self.send_json({"error":"Unknown endpoint"},404)
+            return
+        host = self.headers.get("Host","")
+        origin = self.headers.get("Origin")
+        if origin is not None and origin!=f"http://{host}":
+            self.send_json({"error":"Open the Arena on the same local server"},403)
+            return
+        if not self.match_slot.acquire(blocking=False):
+            self.send_json({"error":"The simulator is already running a match"},409)
+            return
+        try:
+            from dataclasses import replace
+            from .v4 import settings
+            from .v4_agents import load_v4
+            from .v4_match import CHECKPOINTS, V31_CHECKPOINT, run
+            length = int(self.headers.get("Content-Length","0"))
+            if not 1<=length<=4096:
+                raise ValueError("Invalid match request length")
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data,dict):
+                raise ValueError("Expected a match configuration")
+            size,seed = data.get("size"),data.get("seed")
+            runner,admin = data.get("runner"),data.get("admin")
+            difficulty = data.get("difficulty")
+            gate,food = data.get("gates"),data.get("food")
+            schedule = data.get("schedule","standard")
+            index = index_v4()
+            if (type(size) is not int or size not in (17,25,31) or type(seed) is not int
+                or not 0<=seed<=2147483647 or type(runner) is not str or runner not in index["runners"]
+                or type(admin) is not str or admin not in index["admins"]
+                or difficulty not in ("calm","standard","hunt") or schedule not in ("standard","long")
+                or type(gate) is not bool or type(food) is not bool):
+                raise ValueError("Invalid match options")
+            model = load_v4(ROOT/CHECKPOINTS[runner]) if runner in CHECKPOINTS else None
+            admin_model = None
+            if admin=="transferred":
+                from .admin31 import read_model
+                admin_model = read_model(ROOT/V31_CHECKPOINT)
+            rules = replace(settings(size,difficulty,food),gates=gate)
+            if schedule=="long":
+                rules = replace(rules,ticks=84,daylight=60)
+            _, replay, _ = run(rules,seed,runner,admin,record=True,model=model,admin_model=admin_model)
+            self.send_json(replay,201)
+        except (ValueError,TypeError,UnicodeError) as exc:
+            self.send_json({"error":str(exc)},400)
+        except (OSError,RuntimeError):
+            self.send_json({"error":"A recording or checkpoint could not be read"},500)
+        finally:
+            self.match_slot.release()
 
 
 def main():
@@ -96,6 +165,7 @@ def main():
         print("Replay verified")
         return
     if args.command=="workbench":
+        torch.set_num_threads(1)
         with ThreadingHTTPServer(("127.0.0.1",args.port),partial(Handler,directory=ROOT)) as server:
             print(f"Workbench at http://127.0.0.1:{args.port}",flush=True)
             try:

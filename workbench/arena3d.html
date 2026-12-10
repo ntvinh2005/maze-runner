@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141a16">
+  <title>The Maze · Beyond the Walls</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23263326' stroke='%23c8b481' stroke-width='2'/%3E%3Crect x='11' y='11' width='10' height='10' fill='none' stroke='%23c8b481' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./arena3d.css">
+  <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./arena3d.html" aria-label="The Maze arena">
+      <svg viewBox="0 0 42 42" fill="none" aria-hidden="true"><circle cx="21" cy="21" r="19"/><path d="M21 2v10m0 18v10M2 21h10m18 0h10M13 13h16v16H13zM17 21h8m-4-4v8"/></svg>
+      <span><strong>THE MAZE</strong><small>Beyond the Walls</small></span>
+    </a>
+    <nav aria-label="Arena navigation"><a href="./index.html">Legacy Workbench ↗</a><button id="setup" class="primary">New match <span aria-hidden="true">＋</span></button></nav>
+  </header>
+  <main>
+    <section class="arena" id="arena" aria-label="3D simulation arena">
+      <div id="viewport"></div>
+      <div id="notice" role="status" class="notice" hidden></div>
+      <div class="coordinates"><span id="recording">Loading recording</span><span id="seed"></span></div>
+      <div class="camera-tools">
+        <label><span class="sr">Camera</span><select id="camera"><option value="aerial">Aerial view</option><option value="follow">Follow Runner</option><option value="first">First person</option><option value="glade">Glade lookout</option><option value="director">Event director</option><option value="admin">Administrator</option></select></label>
+        <button id="cutaway" aria-pressed="false" title="Lower walls in aerial views">Cutaway</button>
+        <button id="full" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+      </div>
+      <section class="insights" aria-label="Match status">
+        <div class="phase"><span id="phase-icon" aria-hidden="true">☼</span><div><strong id="day">Day —</strong><span id="clock">Awaiting recording</span></div></div>
+        <div class="stats">
+          <div><span>Alive</span><strong id="alive">—</strong></div>
+          <div><span>Escaped</span><strong id="escaped">—</strong></div>
+          <div><span id="key-label">Access key</span><strong id="key">—</strong></div>
+          <div><span>Exit</span><strong id="exit">—</strong></div>
+          <div id="food-row" hidden><span>Food</span><strong id="food">—</strong></div>
+          <div id="budget-row" hidden><span>Edits left</span><strong id="budget">—</strong></div>
+        </div>
+        <p id="caption" class="caption" hidden></p>
+      </section>
+      <div class="telemetry"><span id="controls-hint">Drag to orbit · Scroll to zoom</span><span id="performance"></span></div>
+    </section>
+    <aside class="journal" aria-label="Expedition log">
+      <section class="journal-title"><div class="eyebrow">Field recordings</div><h1>Expedition log</h1><label class="sr" for="library">Recording</label><select id="library"></select><p id="policy"></p></section>
+      <fieldset class="crew"><legend>Follow a Runner</legend><div id="crew"></div></fieldset>
+      <section class="events" aria-label="Recorded events"><h2>Event index</h2><ol id="events"></ol></section>
+    </aside>
+    <section class="transport" aria-label="Replay controls">
+      <button id="restart" aria-label="Restart replay" title="Restart">↺</button>
+      <button id="play" class="primary" aria-label="Play replay" title="Play or pause (Space)">▶</button>
+      <button id="step" aria-label="Advance one tick" title="Advance one tick">▸|</button>
+      <label class="progress"><span class="sr">Simulation tick</span><input id="timeline" type="range" min="0" value="0" max="0" step="1"><output id="tick">00 / 00</output></label>
+      <select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </section>
+  </main>
+  <dialog id="match">
+    <form id="matchup">
+      <header><div><div class="eyebrow">Expedition setup</div><h2>New match</h2></div><button type="button" id="dismiss" aria-label="Close setup">×</button></header>
+      <div class="fields">
+        <label>Runner policy<select name="runner" id="runner"></select></label>
+        <label>Administrator<select name="admin" id="admin"></select></label>
+        <label>Layout<select name="size"><option value="31">31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
+        <label>Creatures<select name="difficulty"><option value="standard">Standard patrols</option><option value="calm">No creatures</option><option value="hunt">Heavy patrols</option></select></label>
+        <label>Scenario seed<input name="seed" type="number" min="0" max="2147483647" value="8104" required></label>
+        <label>Day length<select name="schedule"><option value="standard">48 daylight + 24 night</option><option value="long">60 daylight + 24 night</option></select></label>
+        <label>Graphics<select name="quality" id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="flat">2D fallback</option></select></label>
+        <label class="check"><input type="checkbox" name="gates" checked> Close Glade gates at sunset</label>
+        <label class="check"><input type="checkbox" name="food"> Enable shared food supply</label>
+      </div>
+      <p id="match-status" role="status">The simulator runs the match, then opens its recording in the arena.</p>
+      <footer><button class="primary" id="start" type="submit">Start match <span aria-hidden="true">→</span></button></footer>
+    </form>
+  </dialog>
+  <script type="module" src="./arena3d.mjs"></script>
+</body>
+</html>

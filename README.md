@@ -2,6 +2,18 @@
 
 A local cooperative–adversarial reinforcement-learning experiment for **vibers**. Four interchangeable Runners explore a partially observed maze. The Administrator can alter a limited number of corridors. A neutral World Engine checks every edit.
 
+## V4 · Beyond the Walls
+
+Run the simulator-backed **3D Arena** from this branch:
+
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+python -m maze workbench --port 8766
+```
+
+[Open the 3D Arena](http://127.0.0.1:8766/workbench/arena3d.html), or jump into the [learned survival escape](http://127.0.0.1:8766/workbench/arena3d.html?replay=survival.json&camera=follow&at=40&runner=2). Use **New match** to generate a recording on your own seed. The circular world has eight sectors, timed Glade gates, searching creatures, and a physical key and exit. [V4 replay index, rules, measured results, and commands](docs/v4.md)
+
 ## Watch
 
 ```powershell
@@ -30,6 +42,7 @@ Run these commands from the project directory. Python 3.11 and Node 20 were used
 
 ```powershell
 python -m pip install -r requirements.txt
+npm ci
 python -m pytest -q --basetemp .pytest-local
 python -m maze verify-replay artifacts/replays/showcase/000-escape.json
 python scripts/build_workbench.py --out dist
