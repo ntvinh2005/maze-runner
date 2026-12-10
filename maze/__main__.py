@@ -100,6 +100,7 @@ def index_v52():
     from .v54 import LABELS, TRAINING
     from .v55 import CHECKPOINT as EVACUATION_CHECKPOINT
     from .v55_match import LABELS as EVACUATION_LABELS
+    from .v56 import LABELS as TACTICAL_LABELS, MODES as TACTICAL_MODES
     runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners["rebalanced"]="V5.2.1 survival pilot · learned"
@@ -109,8 +110,10 @@ def index_v52():
                     if (ROOT/(REBALANCED_CHECKPOINT if mode=="a0" else TRAINING/mode/"best.pt")).is_file()})
     runners.update({mode:label for mode,label in EVACUATION_LABELS.items()
                     if (ROOT/(EVACUATION_CHECKPOINT if mode=="b4" else REBALANCED_CHECKPOINT)).is_file()})
+    if (ROOT/REBALANCED_CHECKPOINT).is_file():
+        runners.update({key:TACTICAL_LABELS[key] for key in TACTICAL_MODES[:4]})
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for version in ("v52","v521","v53","v54","v55")
+                                 for version in ("v52","v521","v53","v54","v55","v56")
                                  for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
                 runners=runners,
                 wardens={**{k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
@@ -127,6 +130,7 @@ def browser_v52(data):
     from .v54 import MODES, TRAINING, load_actor, run
     from .v55 import CHECKPOINT as EVACUATION_CHECKPOINT, actor_for
     from .v55_match import LABELS as EVACUATION_LABELS, rules_for as evacuation_rules, run as evacuate
+    from .v56 import MODES as TACTICAL_MODES, match as tactical_match
     index=index_v52()
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
@@ -147,7 +151,7 @@ def browser_v52(data):
     gen=available(ROOT,"loyal").get(runner)
     wgen=available(ROOT,"warden").get(warden) if mode=="hidden" else None
     agen=available(ROOT,"administrator").get(admin)
-    if (runner=="rebalanced" or runner in MODES or runner in EVACUATION_LABELS or gen or wgen or agen) and economy!="balanced":
+    if (runner=="rebalanced" or runner in MODES or runner in EVACUATION_LABELS or runner in TACTICAL_MODES or gen or wgen or agen) and economy!="balanced":
         raise ValueError("This checkpoint uses the Balanced economy")
     rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
                 capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
@@ -157,6 +161,22 @@ def browser_v52(data):
     if agen:
         from .v53_admin import AdminController,load_admin
         decider=AdminController(load_admin(ROOT/agen.checkpoint))
+    if runner in TACTICAL_MODES:
+        protocol=data.get("exit_protocol","b0")
+        if protocol not in ("b0","b2","b3"):
+            raise ValueError("Unknown tactical exit protocol")
+        if protocol!="b0":
+            options=dict(gates=data["gates"],communication=data["communication"],capabilities=data["capabilities"],
+                         farming=data["farming"] and preset not in ("navigation","needs"),access_keys=rules.access_keys,
+                         predator=predator,training_modules=training_modules)
+            rules=evacuation_rules(protocol,preset,size,mode,population=population,**options)
+        opponent=load52(ROOT/(wgen.checkpoint if wgen else WARDEN)) if mode=="hidden" and (
+            wgen or warden=="learned") else None
+        return tactical_match(runner,seed,load52(ROOT/REBALANCED_CHECKPOINT),rules=rules,protocol=protocol,
+                              record=True,admin="static" if agen else admin,admin_decider=decider,
+                              admin_label=agen.label if agen else None,
+                              warden="learned" if wgen else warden,warden_model=opponent,
+                              warden_label=wgen.label if wgen else None)[1]
     if runner in EVACUATION_LABELS:
         if runner=="b4":
             actor,effective=actor_for(ROOT/EVACUATION_CHECKPOINT)

@@ -189,7 +189,7 @@ function animation(now){
   lastClock=now;
   if(playing&&page==="arena"&&replay){
     const pacing=$("story-pace").checked?pace(cursor,cuts):1;
-    cursor=advance(cursor,dt,+$("speed").value*pacing,replay.frames.length);
+    cursor=advance(cursor,dt,+$("speed").value*pacing*.5,replay.frames.length);
     paint();
     if(cursor>=replay.frames.length){playing=false;transport();}
   }
