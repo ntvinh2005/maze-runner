@@ -49,8 +49,8 @@ def setup(size=17,preset="farming",mode="specialized",population=None,*,economy=
 
 
 class Session52:
-    def __init__(self,rules,seed):
-        self.world=(KeyCouncilWorld if rules.access_keys==2 else World52)(rules,seed)
+    def __init__(self,rules,seed,world=None):
+        self.world=world if world is not None else (KeyCouncilWorld if rules.access_keys==2 else World52)(rules,seed)
         self.minds=[Mind52() for _ in self.world.positions]
         self.rng=[np.random.default_rng([seed,i,501]) for i in range(rules.population)]
         self.vote_rng=[np.random.default_rng([seed,i,502]) for i in range(rules.population)]
@@ -95,7 +95,7 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
          warden_model=None,detection="heuristic",detector=None,collect=False,sample=False,teacher=False,
          session=None,collect_warden=False,collect_detection=False,control=None,control_label=None,
          trace=None,frugal_teacher=False,deadline=None,admin_decider=None,admin_label=None,warden_label=None,
-         transition_events=None):
+         transition_events=None,observer=None,stop_tick=None):
     s=session or Session52(rules,seed)
     w=s.world
     if runner=="learned" and model is None:
@@ -111,7 +111,7 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
     initial_board=w.board.tolist() if record else None
     flat,examples=[],[]
     while not w.done:
-        if deadline is not None and perf_counter()>=deadline:
+        if (deadline is not None and perf_counter()>=deadline) or (stop_tick is not None and w.tick>=stop_tick):
             return dict(summary(s),truncated=True),None,examples
         event_start=len(w.events)
         pair=None
@@ -130,6 +130,8 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
             s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
         examples.extend(entries)
         w.step5(actions)
+        if observer is not None:
+            observer(s,actions,w.events[event_start:])
         if transition_events is not None:
             transition_events.append(w.events[event_start:])
         if record:
@@ -169,7 +171,12 @@ def summary(s):
 def verify52(data):
     if data["schema"]!=52 or data["source"]!="simulation":
         raise ValueError("Expected a V5.2 simulation recording")
-    s=Session52(Rules52(**data["rules"]),data["seed"])
+    if "exit_communication" in data["rules"]:
+        from .v55_world import Rules55, make_world
+        rules=Rules55(**data["rules"])
+        s=Session52(rules,data["seed"],make_world(rules,data["seed"]))
+    else:
+        s=Session52(Rules52(**data["rules"]),data["seed"])
     w=s.world
     if (w.board.tolist()!=data["board"] or digest(w.initial)!=digest(data["initial"])
         or digest(layout(w))!=digest(data["layout"]) or cast(w)!=data["characters"]):

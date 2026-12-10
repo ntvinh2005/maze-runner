@@ -366,8 +366,11 @@ class World52(World5):
                 self.custody_start=self.tick
                 self.event("key_acquired",runner=i,cell=p)
             if self.active(i) and p==self.layout.exit and self.opened:
-                self.escaped[i]=True
-                self.event("escape",runner=i,cell=p)
+                self.arrive_at_exit(i)
+
+    def arrive_at_exit(self,i):
+        self.escaped[i]=True
+        self.event("escape",runner=i,cell=self.positions[i])
 
     def unlock(self,i):
         self.opened=True

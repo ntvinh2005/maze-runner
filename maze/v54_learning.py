@@ -45,13 +45,15 @@ def terminal_warden(row, population=5):
     return -.65*row["escaped"]/population-.35*bool(row["exposed"])
 
 
-def sequences(episodes, critic, rng, *, span=12, cap=1600):
+def sequences(episodes, critic, rng, *, span=12, cap=1600, rewarder=None):
     chunks = []
-    for row, events, central, samples, population in episodes:
-        rewards = faction_rewards(row, events, population, "loyal")
+    for episode in episodes:
+        row,events,central,samples,population=episode[:5]
+        rewards = (rewarder(row,events,population) if rewarder else faction_rewards(row,events,population,"loyal"))
         with torch.no_grad():
             before = critic(torch.from_numpy(central)).squeeze(-1).numpy()
-        values = np.r_[before, 0.]
+            bootstrap=float(critic(torch.from_numpy(episode[5])).item()) if len(episode)>5 and episode[5] is not None else 0.
+        values = np.r_[before, bootstrap]
         tactical = gae(rewards, values)
         actors = defaultdict(list)
         for tick, agent, sample in samples:
@@ -106,8 +108,9 @@ def divergence(logits, reference, mask):
     return (wanted.exp()*(wanted-estimated)).sum(-1)
 
 
-def optimize(model, critic, anchor, optimizer, episodes, rng, *, clip=.12, strength=.18, epochs=2, cap=1600):
-    chunks = sequences(episodes, critic, rng, cap=cap)
+def optimize(model, critic, anchor, optimizer, episodes, rng, *, clip=.12, strength=.18, epochs=2, cap=1600,
+             rewarder=None):
+    chunks = sequences(episodes, critic, rng, cap=cap,rewarder=rewarder)
     flat = [row for chunk in chunks for row in chunk]
     strategic = np.array([row[3] for row in flat if row[0][1]] or [0.])
     tactical = np.array([row[2] for row in flat])

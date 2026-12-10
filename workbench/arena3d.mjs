@@ -232,8 +232,11 @@ function update(){
       "new-information":"New information",unavailable:"Goal unavailable",timeout:"Timed out",continue:""
     }[strategy?.reason];
     const decision=strategy?(strategy.decision?" · New choice"+(reason?" ("+reason+")":""):" · Following route"):"";
+    const evacuation=replay.frames[tick-1]?.evacuation?.[selected];
+    const exitKnowledge=evacuation?(evacuation.route?" · Exit route known":evacuation.known?" · Exit location known":" · Exit unknown"):"";
+    const doorAction=evacuation?.tool==="leave_maze"?" · Leave maze":evacuation?.tool==="unlock_exit"?" · Unlock exit":"";
     $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+
-      (goal?" · "+goal:"")+decision;
+      (goal?" · "+goal:"")+decision+exitKnowledge+doorAction;
     const sleeping=s.activity.filter(a=>a==="sleep").length;
     const resting=s.activity.filter(a=>a==="rest").length;
     const inside=s.positions.filter(([y,x],i)=>s.health[i]&&!s.escaped[i]&&replay.layout.zones[y][x]===0).length;
@@ -323,7 +326,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v54/")?"V5.4 · "+file.replaceAll("-"," "):
+  return path.includes("/v55/")?"V5.5 · "+file.replaceAll("-"," "):
+    path.includes("/v54/")?"V5.4 · "+file.replaceAll("-"," "):
     path.includes("/v53/")?"V5.3 · "+file.replaceAll("-"," "):
     path.includes("/v521/")?"V5.2.1 · "+file.replaceAll("-"," "):
     path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):

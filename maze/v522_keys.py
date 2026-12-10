@@ -187,8 +187,7 @@ class KeyCouncilWorld(World52):
         if self.opened:
             for i,p in enumerate(self.positions):
                 if self.active(i) and p==self.layout.exit:
-                    self.escaped[i]=True
-                    self.event("escape",runner=i,cell=p)
+                    self.arrive_at_exit(i)
 
     def unlock(self,i):
         self.requests.clear()

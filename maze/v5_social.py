@@ -43,6 +43,8 @@ class Proposal:
     origin: int | None = None
     relay: bool = False
     subject: int | None = None
+    root: int | None = None
+    hops: int = 0
 
     def key(self):
         return self.kind,self.cell,self.recipient,self.reply,self.subject

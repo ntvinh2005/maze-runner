@@ -28,6 +28,8 @@ artifacts/**/*.pt
 !artifacts/v53-training/administrator/last.pt
 !artifacts/v54-training/*/best.pt
 !artifacts/v54-training/*/last.pt
+!artifacts/v55-training/*/best.pt
+!artifacts/v55-training/*/last.pt
 artifacts/v54/metrics/*.partial.json
 artifacts/**/*.prof
 artifacts/**/*.png
