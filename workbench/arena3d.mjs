@@ -225,7 +225,15 @@ function update(){
     const state=s.health[selected]===0?"Eliminated":s.escaped[selected]?"Escaped":s.starved[selected]?"Too hungry":
       s.exhausted[selected]?"Exhausted":s.activity[selected]==="sleep"?"Sleeping":s.activity[selected]==="rest"?"Resting":"Awake";
     const goal=replay.frames[tick-1]?.goals?.[selected];
-    $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+(goal?" · "+goal:"");
+    const strategy=replay.frames[tick-1]?.strategy54?.[selected];
+    const reason={
+      initial:"First choice",arrived:"Arrived",danger:"Danger",blocked:"Blocked",
+      "gate-phase":"Gate phase","critical-needs":"Critical needs",
+      "new-information":"New information",unavailable:"Goal unavailable",timeout:"Timed out",continue:""
+    }[strategy?.reason];
+    const decision=strategy?(strategy.decision?" · New choice"+(reason?" ("+reason+")":""):" · Following route"):"";
+    $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+
+      (goal?" · "+goal:"")+decision;
     const sleeping=s.activity.filter(a=>a==="sleep").length;
     const resting=s.activity.filter(a=>a==="rest").length;
     const inside=s.positions.filter(([y,x],i)=>s.health[i]&&!s.escaped[i]&&replay.layout.zones[y][x]===0).length;
@@ -315,7 +323,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v53/")?"V5.3 · "+file.replaceAll("-"," "):
+  return path.includes("/v54/")?"V5.4 · "+file.replaceAll("-"," "):
+    path.includes("/v53/")?"V5.3 · "+file.replaceAll("-"," "):
     path.includes("/v521/")?"V5.2.1 · "+file.replaceAll("-"," "):
     path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):
     path.includes("/v4/")||path.includes("/v5/")?(titles[file]??file):"Legacy · "+path.split("/").slice(-2).join(" / ").replace(".json","");

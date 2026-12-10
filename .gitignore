@@ -26,6 +26,9 @@ artifacts/**/*.pt
 !artifacts/v53-training/loyal-ppo/last.pt
 !artifacts/v53-training/warden/last.pt
 !artifacts/v53-training/administrator/last.pt
+!artifacts/v54-training/*/best.pt
+!artifacts/v54-training/*/last.pt
+artifacts/v54/metrics/*.partial.json
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
@@ -37,5 +40,6 @@ artifacts/**/*.png
 !artifacts/v52/screens/*.png
 !artifacts/v521/screens/*.png
 !artifacts/v53/screens/*.png
+!artifacts/v54/verification/learning-curves.png
 artifacts/video/
 

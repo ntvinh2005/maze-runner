@@ -199,6 +199,7 @@ class Mind52(Mind5):
         recovery=n and n["recovery_actions"]
         if recovery and (n["exhausted"] or n["starved"]):
             goals=[g for g in goals if not g.route]
+        goals=self.prepare_goals(v,goals,risk)
         rows,state,extra=self.features52(v,goals,risk)
         scripted=model is None or teacher
         reference=teacher_goal(goals,rows,state,v,rng,warden,mode,frugal_teacher) if scripted or collect else None
@@ -206,9 +207,8 @@ class Mind52(Mind5):
             chosen=reference
         else:
             with torch.inference_mode():
-                goal_logits,value=model.goals(torch.from_numpy(rows),torch.from_numpy(state),torch.from_numpy(extra),
-                                              torch.ones(len(goals),dtype=torch.bool))
-            chosen=select(goal_logits,rng,sample)
+                goal_logits,value=self.goal_distribution(model,rows,state,extra)
+            chosen=self.select_goal(v,goals,goal_logits,rng,sample)
         g=goals[chosen]
         opts=self.encode52(messages,tools,v,g)
         voice,tool=teacher_actions(messages,tools,v,g,warden,mode,frugal_teacher) if scripted or collect else (None,None)
@@ -265,6 +265,8 @@ class Mind52(Mind5):
         self.goal_label=g.kind.replace("_"," ").capitalize()
         entry=(rows,state,extra,opts,len(messages),reference,voice,tool,
                chosen,said,selected_tool,tool_is_sampled) if collect or trace is not None else None
+        self.decision_observed(v,goals,g,move,boost,tools[used],messages[said],entry,
+                               None if scripted else goal_logits,None if scripted else logits,sample)
         if trace is not None and not scripted and sample and mode!="random":
             voice_logits,tool_logits=logits[:len(messages)],logits[len(messages):]
             goal_lp=goal_logits.log_softmax(-1)[chosen]
@@ -272,6 +274,19 @@ class Mind52(Mind5):
             tool_lp=tool_logits.log_softmax(-1)[selected_tool] if tool_is_sampled else 0
             trace(entry,float(goal_lp+voice_lp+tool_lp),float(value))
         return Action(move,used,said,vote,translate(g.target,self.origin),boost),entry,vv
+
+    def prepare_goals(self,v,goals,risk):
+        return goals
+
+    def goal_distribution(self,model,rows,state,extra):
+        return model.goals(torch.from_numpy(rows),torch.from_numpy(state),torch.from_numpy(extra),
+                           torch.ones(len(rows),dtype=torch.bool))
+
+    def select_goal(self,v,goals,logits,rng,sample):
+        return select(logits,rng,sample)
+
+    def decision_observed(self,v,goals,goal,move,boost,tool,message,entry,goal_logits,option_logits,sample):
+        pass
 
 
 def goal_tools(kind):
