@@ -37,3 +37,11 @@ dialog{width:min(560px,calc(100% - 26px));color:var(--ink);background:#1c281f;bo
 .conversation li small,.verdict small{display:block;color:var(--dim);margin-top:3px;font-size:10px}
 .verdict strong{color:var(--gold);font:18px Georgia,serif}.verdict p{margin-top:5px}
 dialog{max-height:calc(100dvh - 36px);overflow:auto}
+.survival-panel{border-top:1px solid var(--line);padding:10px 17px;grid-column:1/-1;font-size:12px}
+.survival-panel summary{cursor:pointer;color:var(--gold);font-weight:600}
+.survival-panel p{margin:5px 0;color:var(--dim)}
+.need-bars{margin-top:7px;display:grid;gap:3px}
+.need-bars label{display:grid;grid-template-columns:47px 1fr 33px;gap:7px;align-items:center}
+.need-bars meter{width:100%;height:12px}.need-bars output{text-align:right}
+#crop-status{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}
+#crop-status li{padding:3px 5px;border:1px solid var(--line);border-radius:4px;color:var(--dim);font-size:10px}

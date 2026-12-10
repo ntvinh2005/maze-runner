@@ -139,7 +139,7 @@ export function keyDevice(parent){
        root,.04,.28,.012,.079,.038,.079).rotation.z=.55;
   return root;
 }
-export function settlement(parent,quality){
+export function settlement(parent,quality,decorativeFarm=true){
   const woods=mat("#574936"), roof=mat("#646451"), dirt=mat("#564a38");
   for(const [x,z] of [[-1.7,-1.68],[1.67,1.56]]){
     const hut=new T.Group();hut.position.set(x,0,z);parent.add(hut);
@@ -149,7 +149,7 @@ export function settlement(parent,quality){
     }
     for(let i=0;i<8;i++) mesh(unit,woods,hut,-.37+i*.106,.2,-.34,.08,.4,.05);
   }
-  for(let i=0;i<4;i++){
+  for(let i=0;i<(decorativeFarm?4:0);i++){
     mesh(unit,dirt,parent,1.15+i*.22,.035,-1.59,.18,.07,.79);
     for(let j=0;j<5;j++) mesh(sphere,mat(j%2?"#5f7346":"#758555"),parent,
       1.15+i*.22,.09,-1.9+j*.15,.075,.064,.071,false);
@@ -174,6 +174,34 @@ export function settlement(parent,quality){
   const lamp=new T.PointLight("#f4ad60",quality==="low"?0:1.9,4.2,1.8);
   lamp.position.set(-.87,.35,.61);parent.add(lamp);
   return {flame,lamp};
+}
+
+export function community(parent,layout,center){
+  const position=([y,x])=>[x-center,y-center];
+  const plots=(layout.farm??[]).map(cell=>{
+    const [x,z]=position(cell);
+    mesh(unit,mat("#584637"),parent,x,.025,z,.79,.05,.8);
+    for(const edge of [-.40,.40]){
+      mesh(unit,mat("#77604a"),parent,x+edge,.05,z,.035,.055,.82,false);
+      mesh(unit,mat("#77604a"),parent,x,.05,z+edge,.82,.055,.035,false);
+    }
+    const leaves=[];
+    for(const dx of [-.22,0,.22])for(const dz of [-.22,.22]){
+      const plant=mesh(sphere,mat("#738c54"),parent,x+dx,.07,z+dz,.08,.04,.08,false);
+      leaves.push(plant);
+    }
+    return leaves;
+  });
+  for(const cell of layout.beds??[]){
+    const [x,z]=position(cell);
+    mesh(unit,mat("#655849"),parent,x,.03,z,.42,.06,.68,false);
+    mesh(unit,mat("#848366"),parent,x,.07,z+.03,.36,.06,.5,false);
+    mesh(unit,mat("#bbb08e"),parent,x,.11,z-.21,.33,.06,.13,false);
+  }
+  const [x,z]=position(layout.store);
+  mesh(unit,mat("#785e45"),parent,x-.29,.09,z-.29,.29,.18,.27);
+  mesh(unit,mat("#8f7652"),parent,x-.29,.189,z-.29,.31,.04,.29);
+  return plots;
 }
 export function marking(label,root,x,y,z,scale=1){
   const canvas=document.createElement("canvas");canvas.width=192;canvas.height=96;

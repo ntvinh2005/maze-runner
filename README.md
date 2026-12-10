@@ -2,6 +2,16 @@
 
 A local cooperative–adversarial reinforcement-learning experiment for **vibers**. Four interchangeable Runners explore a partially observed maze. The Administrator can alter a limited number of corridors. A neutral World Engine checks every edit.
 
+## V5.2 · Survive or Escape
+
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+python -m maze workbench --port 8768
+```
+
+[Open the 3D Arena](http://127.0.0.1:8768/workbench/arena3d.html?replay=farming-teacher.json&at=15&camera=farm) · [Watch a 31 × 31 night lockout](http://127.0.0.1:8768/workbench/arena3d.html?replay=large-night-teacher.json&at=97&camera=aerial) · [V5.2 rules, results and commands](docs/v52.md)
+
 ## V5 · Trust No One
 
 ```powershell

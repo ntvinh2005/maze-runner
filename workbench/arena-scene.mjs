@@ -1,7 +1,7 @@
 import * as T from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {COLORS,at} from "./replay.mjs";
-import {concrete,creature,keyDevice,marking,mat,mesh,panel,random,runner,settlement,unit,wallHeight} from "./arena-models.mjs";
+import {community,concrete,creature,keyDevice,marking,mat,mesh,panel,random,runner,settlement,unit,wallHeight} from "./arena-models.mjs";
 
 const tint = new T.Color();
 const dayColors = ["#769082","#aeb5a1","#dce2c9"];
@@ -96,11 +96,15 @@ export class Scene {
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
     this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold"].includes(e.kind));
     this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio","sprint","hold","warning"].includes(e.kind));
+    this.activities=replay.events.filter(e=>["plant","tend","harvest","eat","give_food","pack"].includes(e.kind));
     this.climbs=replay.events.filter(e=>e.kind==="climb");
     this.landings=replay.events.filter(e=>e.kind==="climb_landed");
     this.spawnMarks=replay.events.filter(e=>e.kind==="spawn");
     this.build();
     this.runners=replay.initial.positions.map((_,i)=>runner(this.world,replay.characters?.[i]?.color??COLORS[i]));
+    if(replay.schema===52)for(const cat of this.runners){
+      cat.ration=mesh(unit,mat("#d7b27a"),cat.body,.125,.23,-.04,.15,.13,.15,false);
+    }
     this.key=keyDevice(this.world);
     this.frameBoard=null;this.lastMode=null;this.lastTick=null;
     this.size=new ResizeObserver(()=>this.resize());this.size.observe(container);
@@ -243,7 +247,8 @@ export class Scene {
         const at=point(p,c);mesh(unit,mat("#ba9b62"),world,at.x,.013,at.z,.49,.026,.49);
       }
     }
-    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality);
+    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,r.schema!==52);
+    if(r.schema===52)this.plots=community(world,r.layout,c);
     this.traceMat=new T.MeshBasicMaterial({color:"#b5b5de",wireframe:true,transparent:true,opacity:.8});
     this.trace=mesh(unit,this.traceMat,world,0,0,0,1.025,wallHeight+0.045,1.025,false);
     this.trace.visible=false;
@@ -333,6 +338,15 @@ export class Scene {
     this.key.visible=!!a.key;
     if(a.key)this.key.position.copy(point(a.key,this.center));
     const animate=time/1000;
+    this.plots?.forEach((leaves,i)=>{
+      const crop=a.crops[i], fraction=clamp(crop.age/r.rules.growth,.12,1);
+      for(const leaf of leaves){
+        leaf.visible=["planted","growing","ready"].includes(crop.status);
+        leaf.position.y=.045+.12*fraction;
+        leaf.scale.set(.11*fraction,.15*fraction,.10*fraction);
+        leaf.material=mat(crop.status==="ready"?"#93ab64":"#617a45");
+      }
+    });
     for(const [i,cat] of this.runners.entries()){
       const p=a.positions[i], q=b.positions[i], prev=at(r,Math.max(0,t-1)).positions[i];
       const from=point(p,this.center),to=point(q,this.center);
@@ -375,6 +389,21 @@ export class Scene {
       cat.body.position.y=move?Math.abs(Math.sin(stride))*.035:Math.sin(animate*3+i)*.008;
       cat.body.rotation.z=!alive?1.36:(event?.kind==="hit"||event?.kind==="patrol_hit")?Math.sin((t-event.tick)*10)*.26:0;
       cat.body.rotation.x=event?.kind==="hold"?.3: event?.kind==="sprint"?.18:0;
+      if(a.activity){
+        const activity=a.activity[i];
+        const work=this.activities.findLast(e=>e.runner===i&&e.tick<=t&&t-e.tick<1);
+        cat.ration.visible=!!a.ration[i]||work?.kind==="eat"||work?.kind==="give_food";
+        if(alive&&!move&&!climb){
+          if(activity==="sleep"){
+            cat.body.rotation.z=1.31;cat.body.position.y=-.056;
+          }else if(activity==="rest"||a.exhausted[i]){
+            cat.body.rotation.x=.27;cat.body.position.y=-.06;
+          }else if(work){
+            cat.body.rotation.x=.18+.17*Math.sin(5*animate);
+            cat.legs[0].rotation.x=.47*Math.sin(8*animate);
+          }
+        }
+      }
       cat.body.scale.setScalar(escape?clamp(1-(t-(event?.tick??t))*1.1,0,1):1);
     }
     for(const {root} of this.creatures.values())root.visible=false;
@@ -421,7 +450,13 @@ export class Scene {
       this.trace.scale.y=height;
       this.traceMat.opacity=.44+.27*Math.sin(animate*7)**2;
     }
-    if(mode==="glade"||focus?.kind==="gates_closed"){
+    if((mode==="farm"||mode==="shelter")&&r.schema===52){
+      const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):r.layout.beds[0];
+      const target=point(tile,this.center,.08);
+      const from=target.clone().add(new T.Vector3(mode==="farm"?-2.45:1.65,2.1,1.6));
+      this.camera.position.lerp(from,change||seek?1:1-Math.exp(-delta*8));
+      this.camera.lookAt(target);
+    }else if(mode==="glade"||focus?.kind==="gates_closed"){
       const side=r.layout?.glade??1;
       const crewShot=r.schema===5&&t<4;
       const position=crewShot?new T.Vector3(side*.95,3.65,side*1.25):new T.Vector3(side*.87,.83,side*.81);

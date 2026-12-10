@@ -89,12 +89,13 @@ export function verdict(replay,t,revealed){
   target.hidden=!(terminal||revealed);
   if(target.hidden)return;
   const title=document.createElement("strong"), paragraph=document.createElement("p");
-  title.textContent=(replay.characters[info.saboteur]?.name??"Runner")+" is the Saboteur";
+  const role=info.role??"Saboteur";
+  title.textContent=(replay.characters[info.saboteur]?.name??"Runner")+" is the "+role;
   const o=replay.outcome;
   paragraph.textContent=terminal
     ? "Alive "+o.survived+"/5 · Escaped "+o.escaped+" · Formal exposure "+(o.exposed?"yes":"no")
       +" · Loyal team "+(o.success?"won":"fell short")+" · Administrator "+(o.administrator_win?"won":"fell short")
-      +" · Saboteur "+(o.saboteur_win?"won":"fell short")
+      +" · "+role+" "+(o.saboteur_win?"won":"fell short")
     : "Objective: keep everyone alive, prevent every escape, and avoid formal exposure.";
   const policy=document.createElement("small");
   policy.textContent=info.hidden_policy+(info.detector?" · "+info.detector+" ballots":"");

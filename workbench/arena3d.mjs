@@ -6,8 +6,10 @@ const query=new URLSearchParams(location.search);
 const primaryKinds=new Set(["key_discovered","key_acquired","exit_discovered","exit_unlocked","key_drop",
   "gates_closed","gates_open","detect","search","shift","hit","eliminated","patrol_hit","runner_eliminated","replan",
   "escape","team_escape","team_defeat","timeout","artifact","puzzle","night",
-  "hold","climb","climb_landed","sprint","warning","key_transfer"]);
-let index,v5,replay,view,conversation,cursor=0,playing=false,selected=Number(query.get("runner"))||0,last=0,events=[];
+  "hold","climb","climb_landed","sprint","warning","key_transfer","plant","tend","harvest","crop_ready",
+  "eat","sleep","wake","rest","exhausted","starved","recovered","give_food","return_before_dusk","box_food"]);
+const survivalActions=new Set(["plant","tend","harvest","eat","sleep","wake","rest","give_food","return_before_dusk"]);
+let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number(query.get("runner"))||0,last=0,events=[];
 let reveal=query.get("reveal")==="director";
 let sceneClass,quality=["low","medium","high","flat"].includes(query.get("quality"))?query.get("quality"):"medium";
 let fps={start:0,count:0};
@@ -36,6 +38,20 @@ function say(e){
     case "warning": return name+" sensed possible danger";
     case "key_transfer": return name+" passed the key to "+NAMES[e.receiver];
     case "team_escape": return replay.rules.mode==="hidden"?"All loyal Runners escaped":eventText(e);
+    case "plant": return name+" planted plot "+(e.plot+1);
+    case "tend": return name+" tended plot "+(e.plot+1);
+    case "harvest": return name+" harvested "+e.added+" portions for storage";
+    case "crop_ready": return "Plot "+(e.plot+1)+" is ready to harvest";
+    case "eat": return name+(e.source==="eat_ration"?" ate a carried ration":" ate from storage");
+    case "sleep": return name+" went to sleep in the Glade";
+    case "wake": return name+" got up";
+    case "rest": return name+" stopped to rest";
+    case "exhausted": return name+" ran out of energy";
+    case "starved": return name+" is too hungry to move";
+    case "recovered": return name+" can move again";
+    case "give_food": return name+" gave a ration to "+NAMES[e.receiver];
+    case "return_before_dusk": return name+" returned to the Glade before dusk";
+    case "box_food": return "The Box delivered "+e.added+" portions";
     default:return eventText(e);
   }
 }
@@ -47,7 +63,7 @@ function notice(value){
 }
 function check(data){
   if(data?.schema===1)return verify(data);
-  if(![4,5].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
+  if(![4,5,52].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
      !Array.isArray(data.events)||data.board?.length!==data.rules?.size||!data.layout?.gates||
      !data.initial?.positions||!data.outcome)throw new Error("This file is missing V4 replay data.");
   return data;
@@ -147,8 +163,9 @@ function renderEvents(){
     button.append(time,label);li.append(button);
     button.onclick=()=>{
       if(e.runner!==undefined)selectCrew(e.runner);
-      $("camera").value=e.kind==="shift"?"admin":e.kind.startsWith("gates_")?"glade":"director";
-      scrub(e.tick,true);
+      $("camera").value=e.kind==="shift"?"admin":e.kind.startsWith("gates_")?"glade":
+        ["plant","tend","harvest","crop_ready"].includes(e.kind)?"farm":e.kind==="sleep"?"shelter":"director";
+      scrub(e.tick+(replay.schema===52&&survivalActions.has(e.kind)?1:0),true);
     };
     return li;
   }));
@@ -161,12 +178,16 @@ async function load(data,label){
   $("policy").textContent=replay.policies.runner+"  /  "+replay.policies.admin;
   $("timeline").max=replay.frames.length;
   conversation=new Conversation(replay);
-  $("conversation").hidden=replay.schema!==5;
+  $("conversation").hidden=![5,52].includes(replay.schema);
+  $("survival-panel").hidden=replay.schema!==52||!replay.rules.needs;
+  $("camera").querySelector('[value="farm"]').hidden=replay.schema!==52||!replay.layout.farm.length;
+  $("camera").querySelector('[value="shelter"]').hidden=replay.schema!==52;
+  if($("camera").selectedOptions[0]?.hidden)$("camera").value="aerial";
   $("mystery").hidden=replay.spectator?.saboteur==null;
   renderCrew();renderEvents();
   await makeView();
   if(initial){
-    const modes=["aerial","follow","first","glade","director","admin"];
+    const modes=["aerial","follow","first","glade","director","admin","farm","shelter"];
     if(modes.includes(query.get("camera")))$("camera").value=query.get("camera");
     scrub(Number(query.get("at"))||0,true);
   }
@@ -186,6 +207,30 @@ function toggle(){
 function update(){
   if(!replay)return;
   const tick=Math.floor(cursor),s=at(replay,tick),r=replay.rules;
+  if(replay.schema===52&&r.needs){
+    for(const key of ["satiety","energy"]){
+      const number=Math.round(s[key][selected]);
+      $(key).value=number;
+      $(key+"-text").textContent=number+"/100";
+    }
+    const state=s.health[selected]===0?"Eliminated":s.escaped[selected]?"Escaped":s.starved[selected]?"Too hungry":
+      s.exhausted[selected]?"Exhausted":s.activity[selected]==="sleep"?"Sleeping":s.activity[selected]==="rest"?"Resting":"Awake";
+    const goal=replay.frames[tick-1]?.goals?.[selected];
+    $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+(goal?" · "+goal:"");
+    const sleeping=s.activity.filter(a=>a==="sleep").length;
+    const resting=s.activity.filter(a=>a==="rest").length;
+    const inside=s.positions.filter(([y,x],i)=>s.health[i]&&!s.escaped[i]&&replay.layout.zones[y][x]===0).length;
+    const active=s.health.filter((h,i)=>h&&!s.escaped[i]).length;
+    const farmers=new Set(replay.events.filter(e=>["plant","tend","harvest"].includes(e.kind)&&
+      e.tick>=tick-1&&e.tick<tick).map(e=>e.runner));
+    $("glade-stock").textContent="Storage "+s.food+"/"+r.storage_limit+" · "+
+      farmers.size+" farming · "+sleeping+" asleep · "+resting+" resting · "+(active-inside)+" outside";
+    $("crop-status").replaceChildren(...s.crops.map((c,j)=>{
+      const plot=document.createElement("li");
+      plot.textContent=(j+1)+" · "+c.status+(c.status==="growing"?" "+Math.round(c.age/r.growth*100)+"%":"");
+      return plot;
+    }));
+  }
   const legacy=replay.schema===1,light=legacy?r.ticks-(r.night_ticks??0):r.daylight;
   $("play").textContent=playing?"Ⅱ":"▶";
   $("play").setAttribute("aria-label",playing?"Pause replay":"Play replay");
@@ -212,7 +257,8 @@ function update(){
   }
   const latest=events.findLast(e=>e.tick<=tick);
   const event=latest?.kind==="sprint"
-    ? events.findLast(e=>e.tick===latest.tick&&["hold","climb","climb_landed","warning","key_transfer"].includes(e.kind))??latest
+    ? events.findLast(e=>e.tick===latest.tick&&["hold","climb","climb_landed","warning","key_transfer","plant",
+      "tend","harvest","give_food","eat","sleep","exhausted"].includes(e.kind))??latest
     : latest;
   $("caption").hidden=!event||tick-event.tick>7;
   $("caption").textContent=event?say(event):"";
@@ -258,7 +304,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v4/")||path.includes("/v5/")?(titles[file]??file):"Legacy · "+path.split("/").slice(-2).join(" / ").replace(".json","");
+  return path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):
+    path.includes("/v4/")||path.includes("/v5/")?(titles[file]??file):"Legacy · "+path.split("/").slice(-2).join(" / ").replace(".json","");
 }
 async function loadPath(path){
   try{await load(await response("/"+path),labelFor(path));}
@@ -280,23 +327,29 @@ $("full").onclick=async()=>{
 $("library").onchange=e=>loadPath(e.target.value);
 $("dismiss").onclick=()=>$("match").close();
 function matchupOptions(){
-  const mode=$("mode").value, legacy=mode==="v4", hidden=mode==="hidden";
-  options($("runner"),legacy?index.runners:v5?.runners??{});
+  const mode=$("mode").value, legacy=mode==="v4", survival=["survival","warden"].includes(mode),
+    hidden=mode==="hidden"||mode==="warden", version=legacy?index:survival?v52:v5;
+  options($("runner"),version?.runners??{});
+  options($("saboteur"),survival?v52?.wardens??{}:v5?.saboteurs??{});
+  $("saboteur-row").firstChild.textContent=survival?"Warden policy":"Saboteur policy";
   if(legacy&&index.runners.survival)$("runner").value="survival";
-  if(!legacy&&v5?.runners?.learned)$("runner").value="learned";
+  if(!legacy&&version?.runners?.learned)$("runner").value="learned";
   $("population").disabled=legacy||mode==="classic"||hidden;
   if(mode==="classic")$("population").value="4";
   if(hidden)$("population").value="5";
   $("population-row").hidden=legacy;
   $("saboteur-row").hidden=!hidden;$("reveal-row").hidden=!hidden;
   $("voice-row").hidden=legacy;$("abilities-row").hidden=legacy||mode==="classic";
-  $("start").disabled=!(legacy?index?.matches:v5?.matches);
+  $("farming-row").hidden=!survival;$("survival-preset-row").hidden=!survival;
+  for(const name of ["difficulty","schedule","food"])document.querySelector('[name="'+name+'"]').closest("label").hidden=survival;
+  $("start").disabled=!version?.matches;
 }
 $("mode").onchange=matchupOptions;
 $("setup").onclick=async()=>{
   try{
     index=await response("/api/v4");
     v5=await response("/api/v5").catch(()=>v5);
+    v52=await response("/api/v52").catch(()=>v52);
     options($("admin"),index.admins);options($("saboteur"),v5?.saboteurs??{});
     $("admin").value="random";
   }catch{
@@ -316,15 +369,18 @@ $("matchup").onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target);
   const mode=f.get("mode");
+  const survival=["survival","warden"].includes(mode);
   const opts={runner:f.get("runner"),admin:f.get("admin"),size:Number(f.get("size")),
               difficulty:f.get("difficulty"),seed:Number(f.get("seed")),schedule:f.get("schedule"),
               food:f.has("food"),gates:f.has("gates")};
   if(mode!=="v4")Object.assign(opts,{mode,population:Number($("population").value),saboteur:$("saboteur").value,
     communication:f.has("communication"),capabilities:f.has("capabilities")});
+  if(survival)Object.assign(opts,{mode:mode==="warden"?"hidden":"specialized",warden:$("saboteur").value,
+    preset:f.get("preset"),farming:f.has("farming")});
   $("start").disabled=true;
   $("match-status").textContent="Simulating autonomous match…";
   try{
-    const data=await response(mode==="v4"?"/api/v4/matches":"/api/v5/matches",
+    const data=await response(mode==="v4"?"/api/v4/matches":survival?"/api/v52/matches":"/api/v5/matches",
       {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(opts)});
     const id="generated-"+Date.now();
     for(const existing of [...$("library").options])if(existing.value.startsWith("generated-"))existing.remove();
@@ -332,7 +388,7 @@ $("matchup").onsubmit=async e=>{
     $("library").prepend(new Option(label,id));
     $("library").value=id;
     $("library").onchange=event=>event.target.value===id?load(data,label):loadPath(event.target.value);
-    reveal=$("reveal").value==="director"&&mode==="hidden";
+    reveal=$("reveal").value==="director"&&["hidden","warden"].includes(mode);
     await load(data,label);
     $("match").close();toggle();
   }catch(error){$("match-status").textContent=error.message;}
@@ -346,11 +402,13 @@ document.addEventListener("keydown",e=>{
 try{
   index=await response("/api/v4").catch(()=>response("/v4-manifest.json"));
   v5=await response("/api/v5").catch(()=>response("/v5-manifest.json")).catch(()=>null);
+  v52=await response("/api/v52").catch(()=>response("/v52-manifest.json")).catch(()=>null);
   options($("runner"),index.runners);options($("admin"),index.admins);
   if(index.runners.trained)$("runner").value="trained";
-  const catalog=[...(v5?.recordings??[]),...index.recordings,...index.legacy];
+  const catalog=[...(v52?.recordings??[]),...(v5?.recordings??[]),...index.recordings,...index.legacy];
   options($("library"),Object.fromEntries(catalog.map(path=>[path,labelFor(path)])));
   const path=catalog.find(path=>path.endsWith("/"+query.get("replay"))||path===query.get("replay"))
+    ??catalog.find(path=>path.endsWith("/community-learned.json"))??catalog.find(path=>path.endsWith("/farming-teacher.json"))
     ??catalog.find(path=>path.endsWith("/team-learned.json"))??catalog.find(path=>path.endsWith("/field.json"))
     ??catalog.find(path=>path.endsWith("/expedition.json"))??catalog[0];
   if(path){$("library").value=path;await loadPath(path);}

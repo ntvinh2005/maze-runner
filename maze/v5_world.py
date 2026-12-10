@@ -310,7 +310,7 @@ class World5(World4):
                 self.stagger[i] -= 1
                 if self.stagger[i]%2==0:
                     continue
-            if kind in ("hold","climb"):
+            if self.stationary_tool(kind):
                 continue
             if self.locomotion(i,a.move):
                 moved.add(i)
@@ -339,12 +339,22 @@ class World5(World4):
             self.drop(self.carrier,"custody expired")
         self.interact(pickup=False)
         self.phase_transition(old_night)
+        self.advance_needs()
         self.hunt()
         self.sensor()
         self.dialogue.deliver(self)
         self.local = self.scan()
         for i,p in enumerate(self.positions):
             self.outside[i] += int(self.active(i) and not self.home(p))
+        self.finish_round(actions)
+
+    def stationary_tool(self,kind):
+        return kind in ("hold","climb")
+
+    def advance_needs(self):
+        pass
+
+    def finish_round(self,actions):
         if all(self.escaped[i] for i in self.loyal):
             self.event("team_escape",cell=self.layout.exit)
             self.done = True
@@ -377,6 +387,9 @@ class World5(World4):
             demand = sum(self.active(i) for i in range(len(self.positions)))
             self.food,self.hungry = max(0,available-demand),available<demand
             self.event("supply",food=self.food,box=box,shortage=self.hungry)
+        self.dawn_recovery()
+
+    def dawn_recovery(self):
         for i,p in enumerate(self.positions):
             if self.active(i) and self.home(p) and not self.hungry:
                 self.health[i] = self.max_health[i]

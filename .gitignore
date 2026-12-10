@@ -15,6 +15,9 @@ artifacts/**/*.pt
 !artifacts/v5-training/continuation/last.pt
 !artifacts/v5-training/saboteur/best.pt
 !artifacts/v5-training/detector/best.pt
+!artifacts/v52-training/*/best.pt
+!artifacts/v52-training/travel/last.pt
+!artifacts/v52-training/travel-light/last.pt
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
@@ -23,5 +26,6 @@ artifacts/**/*.png
 !artifacts/v31/route-blocked.png
 !artifacts/v4/screens/*.png
 !artifacts/v5/screens/*.png
+!artifacts/v52/screens/*.png
 artifacts/video/
 

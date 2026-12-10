@@ -151,9 +151,10 @@ class World4:
         for beast in self.creatures:
             if not self.creature_free(beast):
                 continue
+            sensing,search,patrol,chase = self.creature_timing(beast)
             detectable = [(manhattan(beast.pos,p),i) for i,p in enumerate(self.positions)
                           if self.active(i) and not self.home(p)
-                          and self.vision(beast.pos,p,self.rules.sensing)]
+                          and self.vision(beast.pos,p,sensing)]
             previous = beast.state
             if detectable:
                 i = min(detectable)[1]
@@ -163,13 +164,13 @@ class World4:
                 else:
                     beast.state = "chase"
                 beast.target,beast.last,beast.seen = i,self.positions[i],self.tick
-            elif beast.last is not None and self.tick-beast.seen<=8:
+            elif beast.last is not None and self.tick-beast.seen<=search:
                 beast.state = "search"
                 if previous!="search":
                     self.event("search",creature=beast.id,cell=beast.last)
             else:
                 beast.state,beast.target,beast.last = "patrol",None,None
-            period = 2 if beast.state in ("detect","chase") else 3
+            period = chase if beast.state in ("detect","chase") else patrol
             if (self.tick+beast.id)%period==0:
                 legal = [q for q in neighbors(beast.pos) if self.edge(beast.pos,q,creature=True)]
                 if legal and beast.last is not None and beast.last!=beast.pos:
@@ -182,6 +183,9 @@ class World4:
 
     def creature_free(self,beast):
         return True
+
+    def creature_timing(self,beast):
+        return self.rules.sensing,8,3,2
 
     def contact(self,i,beast):
         p = self.positions[i]

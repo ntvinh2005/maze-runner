@@ -24,7 +24,7 @@
       <div id="notice" role="status" class="notice" hidden></div>
       <div class="coordinates"><span id="recording">Loading recording</span><span id="seed"></span></div>
       <div class="camera-tools">
-        <label><span class="sr">Camera</span><select id="camera"><option value="aerial">Aerial view</option><option value="follow">Follow Runner</option><option value="first">First person</option><option value="glade">Glade lookout</option><option value="director">Event director</option><option value="admin">Administrator</option></select></label>
+        <label><span class="sr">Camera</span><select id="camera"><option value="aerial">Aerial view</option><option value="follow">Follow Runner</option><option value="first">First person</option><option value="glade">Glade lookout</option><option value="farm" hidden>Farm</option><option value="shelter" hidden>Shelter</option><option value="director">Event director</option><option value="admin">Administrator</option></select></label>
         <button id="cutaway" aria-pressed="false" title="Lower walls in aerial views">Cutaway</button>
         <button id="mystery" aria-pressed="false" hidden title="Toggle spectator role reveal">Mystery</button>
         <button id="full" aria-label="Fullscreen" title="Fullscreen">⛶</button>
@@ -46,6 +46,14 @@
     <aside class="journal" aria-label="Expedition log">
       <section class="journal-title"><div class="eyebrow">Field recordings</div><h1>Expedition log</h1><label class="sr" for="library">Recording</label><select id="library"></select><p id="policy"></p></section>
       <fieldset class="crew"><legend>Follow a Runner</legend><div id="crew"></div></fieldset>
+      <details id="survival-panel" class="survival-panel" hidden open>
+        <summary>Glade &amp; selected Runner</summary>
+        <div class="need-bars">
+          <label>Satiety <meter id="satiety" min="0" max="100" low="30" value="0"></meter><output id="satiety-text"></output></label>
+          <label>Energy <meter id="energy" min="0" max="100" low="30" value="0"></meter><output id="energy-text"></output></label>
+        </div>
+        <p id="activity"></p><p id="glade-stock"></p><ul id="crop-status"></ul>
+      </details>
       <section id="verdict" class="verdict" hidden aria-label="Faction outcomes"></section>
       <details id="conversation" class="conversation" hidden>
         <summary>Conversation</summary>
@@ -66,7 +74,7 @@
     <form id="matchup">
       <header><div><div class="eyebrow">Expedition setup</div><h2>New match</h2></div><button type="button" id="dismiss" aria-label="Close setup">×</button></header>
       <div class="fields">
-        <label>Game mode<select name="mode" id="mode"><option value="specialized">V5 · Specialized team</option><option value="hidden">V5 · Hidden role</option><option value="classic">V5 · Classic rules</option><option value="v4">V4 · Legacy rules</option></select></label>
+        <label>Game mode<select name="mode" id="mode"><option value="survival">V5.2 · Survival community</option><option value="warden">V5.2 · Hidden Warden</option><option value="specialized">V5 · Specialized team</option><option value="hidden">V5 · Hidden role</option><option value="classic">V5 · Classic rules</option><option value="v4">V4 · Legacy rules</option></select></label>
         <label id="population-row">Inhabitants<select name="population" id="population"><option value="5">Five</option><option value="4">Four</option></select></label>
         <label>Runner policy<select name="runner" id="runner"></select></label>
         <label>Administrator<select name="admin" id="admin"></select></label>
@@ -74,6 +82,7 @@
         <label id="reveal-row" hidden>Role presentation<select name="reveal" id="reveal"><option value="mystery">Mystery · Reveal at the end</option><option value="director">Director · Reveal from the start</option></select></label>
         <label>Layout<select name="size"><option value="31">31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
         <label>Creatures<select name="difficulty"><option value="standard">Standard patrols</option><option value="calm">No creatures</option><option value="hunt">Heavy patrols</option></select></label>
+        <label id="survival-preset-row">Survival scenario<select name="preset" id="survival-preset"><option value="light">Light survival</option><option value="navigation">Navigation</option><option value="needs">Needs without farming</option><option value="farming">Calm farming</option><option value="standard">Standard nights</option><option value="strong-night">Strong nights</option><option value="integrated">Integrated survival</option></select></label>
         <label>Scenario seed<input name="seed" type="number" min="0" max="2147483647" value="8104" required></label>
         <label>Day length<select name="schedule"><option value="standard">48 daylight + 24 night</option><option value="long">60 daylight + 24 night</option></select></label>
         <label>Graphics<select name="quality" id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="flat">2D fallback</option></select></label>
@@ -81,6 +90,7 @@
         <label class="check"><input type="checkbox" name="food"> Enable shared food supply</label>
         <label class="check" id="voice-row"><input type="checkbox" name="communication" checked> Enable local dialogue</label>
         <label class="check" id="abilities-row"><input type="checkbox" name="capabilities" checked> Enable specialist abilities</label>
+        <label class="check" id="farming-row"><input type="checkbox" name="farming" checked> Enable working farms</label>
       </div>
       <p id="match-status" role="status">The simulator runs the match, then opens its recording in the arena.</p>
       <footer><button class="primary" id="start" type="submit">Start match <span aria-hidden="true">→</span></button></footer>

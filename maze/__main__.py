@@ -91,6 +91,37 @@ def index_v5():
                 learned_detector=(ROOT/DETECTOR).is_file(),matches=True)
 
 
+def index_v52():
+    from .v52_agents import CHECKPOINT, WARDEN
+    from .v52_match import PRESETS, TEAM, WARDENS
+    return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
+                                 for p in (ROOT/"artifacts/v52/recordings").glob("*.json")),
+                runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()},
+                wardens={k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
+                presets=PRESETS,matches=True)
+
+
+def browser_v52(data):
+    from .v52_agents import CHECKPOINT, WARDEN, load52
+    from .v52_match import play, setup
+    index=index_v52()
+    size,seed,population=data.get("size"),data.get("seed"),data.get("population")
+    preset,mode=data.get("preset"),data.get("mode")
+    runner,admin,warden=data.get("runner"),data.get("admin"),data.get("warden","scripted")
+    if (mode not in ("specialized","classic","hidden") or preset not in index["presets"]
+        or type(size) is not int or size not in (13,17,25,31) or type(seed) is not int
+        or not 0<=seed<=2147483647 or type(population) is not int or population not in (4,5)
+        or type(runner) is not str or runner not in index["runners"] or type(admin) is not str
+        or admin not in index_v4()["admins"] or type(warden) is not str or warden not in index["wardens"]
+        or any(type(data.get(key)) is not bool for key in ("gates","communication","capabilities","farming"))):
+        raise ValueError("Invalid V5.2 matchup options")
+    rules=setup(size,preset,mode,population,gates=data["gates"],communication=data["communication"],
+                capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"))
+    return play(rules,seed,runner,admin,warden,record=True,
+                model=load52(ROOT/CHECKPOINT) if runner=="learned" else None,
+                warden_model=load52(ROOT/WARDEN) if mode=="hidden" and warden=="learned" else None)[1]
+
+
 def browser_v5(data):
     from dataclasses import replace
     from .admin31 import read_model
@@ -143,6 +174,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(index_v4())
         elif path=="/api/v5":
             self.send_json(index_v5())
+        elif path=="/api/v52":
+            self.send_json(index_v52())
         elif path=="/":
             self.path = "/workbench/index.html"
             super().do_GET()
@@ -151,7 +184,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in ("/api/v4/matches","/api/v5/matches"):
+        if path not in ("/api/v4/matches","/api/v5/matches","/api/v52/matches"):
             self.send_json({"error":"Unknown endpoint"},404)
             return
         host = self.headers.get("Host","")
@@ -175,6 +208,9 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError("Expected a match configuration")
             if path=="/api/v5/matches":
                 self.send_json(browser_v5(data),201)
+                return
+            if path=="/api/v52/matches":
+                self.send_json(browser_v52(data),201)
                 return
             size,seed = data.get("size"),data.get("seed")
             runner,admin = data.get("runner"),data.get("admin")
