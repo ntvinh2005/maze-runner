@@ -166,7 +166,13 @@ class Mind52(Mind5):
                 progress=next((growth for j,_,_,growth in n["plots"] if j==target),0)
                 rows[i,-8:-6]=np.array(cell)/10
                 rows[i,-6]=progress
-            rows[i,-5]=float(kind in goal_tools(goal))
+            rows[i,-5]=float(kind in goal_tools(goal.kind))
+            if n and n["recovery_actions"]:
+                rows[i,-5]=float(not goal.route and kind!="wake" and kind in goal_tools(goal.kind))
+                rows[i,-4]=float(n["starved"] and kind in ("eat_store","eat_ration"))
+                rows[i,-3]=n["energy"]/100 if kind=="wake" and not n["exhausted"] and not n["starved"] else 0.
+                rows[i,-2]=float(kind=="rest" and n["exhausted"])
+                rows[i,-1]=float(kind=="none" and n["activity"]!="awake")
         return rows
 
     def decide(self,v,messages,tools,ids,model,detector,rng,*,teacher=False,warden=False,
@@ -181,6 +187,10 @@ class Mind52(Mind5):
                 risk[cell]=max(.13,risk.get(cell,0))
         self.context=(v["night"],)
         goals=self.resource_goals(v,risk,self.goals5(v,risk))
+        n=v["needs"]
+        recovery=n and n["recovery_actions"]
+        if recovery and (n["exhausted"] or n["starved"]):
+            goals=[g for g in goals if not g.route]
         rows,state,extra=self.features52(v,goals,risk)
         scripted=model is None or teacher
         reference=teacher_goal(goals,rows,state,v,rng,warden,mode) if scripted or collect else None
@@ -192,7 +202,7 @@ class Mind52(Mind5):
                                      torch.ones(len(goals),dtype=torch.bool))
             chosen=select(logits,rng,sample)
         g=goals[chosen]
-        opts=self.encode52(messages,tools,v,g.kind)
+        opts=self.encode52(messages,tools,v,g)
         voice,tool=teacher_actions(messages,tools,v,g,warden,mode) if scripted or collect else (None,None)
         if scripted:
             said,used=voice,tool
@@ -206,7 +216,8 @@ class Mind52(Mind5):
         tool_is_sampled=True
         move,boost=0,0
         route=g.route
-        if not v["climbing"] and route:
+        can_walk=not recovery or n["activity"]=="awake" and not n["exhausted"] and not n["starved"]
+        if can_walk and not v["climbing"] and route:
             if manhattan(route[0],self.position)==2:
                 target=translate(route[0],self.origin)
                 legal=next((i for i,t in enumerate(tools) if t==("climb",target)),None)
@@ -220,7 +231,7 @@ class Mind52(Mind5):
         if mode=="passive" and warden:
             move=boost=0
         if mode=="random" and warden:
-            move=int(rng.integers(5))
+            move=int(rng.integers(5)) if can_walk else 0
             used=int(rng.integers(len(tools)))
             said=int(rng.integers(len(messages)))
         vote=-1
@@ -258,6 +269,7 @@ def teacher_goal(goals,rows,state,v,rng,warden,mode):
         return reference
     rest=n["energy"]<31
     hungry=n["satiety"]<53
+    recovery=n["recovery_actions"]
     home_routes=[len(g.route) for g in goals if g.kind=="glade"]
     home=min(home_routes,default=99)
     storage=n["storage"][1] if n["storage"] else 3
@@ -294,6 +306,10 @@ def teacher_goal(goals,rows,state,v,rng,warden,mode):
             score+=24
         if n["starved"] and kind=="rest":
             score=-5
+        if recovery and n["exhausted"] and kind in ("rest","sleep") and not g.route:
+            score=37+3*(kind=="sleep" and v["night"])
+        if recovery and n["starved"] and kind=="eat" and not g.route:
+            score=50
         if n["energy"]<13 and g.route:
             score-=len(g.route)
         scores.append(score-.44*g.cost-3*g.risk+.16*rng.random())
@@ -329,6 +345,16 @@ def teacher_actions(messages,tools,v,g,warden,mode):
             if kind=="give_food" and (g.kind=="deliver_food" or n["satiety"]>63 and
                                        any(e["type"]=="FOOD_REQUEST" and e["runner"]==target for e in v["social"])):
                 value=20
+            if n["recovery_actions"]:
+                if kind=="wake":
+                    ready=n["energy"]>=(85 if v["night"] else 58) and not n["exhausted"] and not n["starved"]
+                    value=19 if ready else -9
+                elif kind=="sleep" and not n["exhausted"]:
+                    value=17 if not g.route and g.kind=="sleep" and n["energy"]<(85 if v["night"] else 54) else -2
+                elif kind in ("eat_ration","eat_store") and n["starved"]:
+                    value=32
+                elif kind in ("rest","sleep") and n["exhausted"]:
+                    value=24 if kind=="sleep" and v["night"] else 22 if kind=="rest" else 21
         if kind=="hold" and v["threats"]:
             value=9 if len(v["team"])>0 or v["health"]<=2 else -1
         ranked.append(value)

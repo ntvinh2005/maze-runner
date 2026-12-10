@@ -43,8 +43,15 @@ class Rules52(Rules5):
     awake_energy: float = .77
     movement_energy: float = .23
     movement_hunger: float = .14
+    farming_energy: float = 1.2
+    climbing_energy: float = 6.
+    holding_energy: float = 4.
     sleep_recovery: float = 4.6
     rest_recovery: float = 2.1
+    economy: str = "legacy"
+    normalize_passive: bool = False
+    recovery_actions: bool = False
+    track_needs: bool = False
     night_sensing: int = 6
     night_search: int = 11
     night_chase: int = 2
@@ -57,8 +64,13 @@ class Rules52(Rules5):
                     self.night_chase,self.night_patrol)<1 or self.box_every<0 or self.box_portions<0 or
                 not 0<self.meal<=100 or not 0<=self.initial_satiety<=100 or not 0<=self.initial_energy<=100 or
                 min(self.awake_hunger,self.sleep_hunger,self.awake_energy,self.movement_energy,
-                    self.movement_hunger)<0 or min(self.sleep_recovery,self.rest_recovery)<=0):
+                    self.movement_hunger,self.farming_energy,self.climbing_energy,self.holding_energy)<0
+                or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in ("legacy","balanced")):
             raise ValueError("Invalid survival economy or night pursuit rules")
+
+    @property
+    def passive_scale(self):
+        return 64/max(64,self.daylight) if self.normalize_passive else 1.
 
 
 @dataclass
@@ -120,6 +132,9 @@ class World52(World5):
                           hungry_ticks=0,storage_empty_ticks=0,recoveries=0,night_lockouts=0,
                           outside_night_survivors=0,returns_before_dusk=0)
         self.locked_out=set()
+        if rules.track_needs:
+            self.metrics.update(sunset_energy_total=0.,sunset_satiety_total=0.,sunset_samples=0,
+                                blocked_move_attempts=0,energy_recoveries=0,hunger_recoveries=0)
         self.dialogue=Dialogue52(n)
         self.local=self.scan()
         self.initial=self.snapshot()
@@ -137,6 +152,7 @@ class World52(World5):
                     ration=self.rations[i],exhausted=self.exhausted[i],starved=self.starved[i],
                     storage=(rel(self.store),self.food) if visible(self.store) else None,
                     beds=[rel(q) for q in self.beds if visible(q)],
+                    recovery_actions=self.rules.recovery_actions,
                     plots=[(j,rel(c.cell),c.status,c.age/self.rules.growth)
                            for j,c in enumerate(self.crops) if visible(c.cell)])
 
@@ -211,7 +227,8 @@ class World52(World5):
         if kind not in SURVIVAL_TOOLS:
             super().act(i,tool)
             if self.rules.needs and kind in ("climb","hold"):
-                self.energy[i]=max(0,self.energy[i]-(6 if kind=="climb" else 4))
+                cost=self.rules.climbing_energy if kind=="climb" else self.rules.holding_energy
+                self.energy[i]=max(0,self.energy[i]-cost)
             return
         cell=self.positions[i]
         if kind in ("rest","sleep","wake"):
@@ -263,7 +280,7 @@ class World52(World5):
         else:
             return
         self.metrics["farm_ticks"]+=1
-        self.energy[i]=max(0,self.energy[i]-1.2)
+        self.energy[i]=max(0,self.energy[i]-self.rules.farming_energy)
         if kind!="harvest":
             self.event(kind,runner=i,cell=c.cell,plot=j)
 
@@ -310,6 +327,7 @@ class World52(World5):
             elif c.age>=self.rules.growth//5:
                 c.status="growing"
         self.metrics["storage_empty_ticks"]+=self.food==0
+        scale=self.rules.passive_scale
         for i,p in enumerate(self.positions):
             steps=self.distance[i]-self.previous_distance[i]
             self.previous_distance[i]=self.distance[i]
@@ -318,14 +336,14 @@ class World52(World5):
             age=self.activity[i]
             sleeping=age=="sleep"
             resting=age=="rest"
-            self.satiety[i]=max(0,self.satiety[i]-(self.rules.sleep_hunger if sleeping else self.rules.awake_hunger)
+            self.satiety[i]=max(0,self.satiety[i]-scale*(self.rules.sleep_hunger if sleeping else self.rules.awake_hunger)
                                 -steps*self.rules.movement_hunger)
             if sleeping or resting:
                 self.metrics["sleep_ticks" if sleeping else "rest_ticks"]+=1
                 recovery=self.rules.sleep_recovery if sleeping else self.rules.rest_recovery
                 self.energy[i]=min(100,self.energy[i]+recovery)
             else:
-                self.energy[i]=max(0,self.energy[i]-self.rules.awake_energy-steps*self.rules.movement_energy)
+                self.energy[i]=max(0,self.energy[i]-scale*self.rules.awake_energy-steps*self.rules.movement_energy)
             fatigue=self.energy[i]<(10 if self.exhausted[i] else .01)
             hunger=self.satiety[i]<.01
             if fatigue and not self.exhausted[i]:
@@ -334,6 +352,9 @@ class World52(World5):
                 self.event("starved",runner=i,cell=p)
             if (self.exhausted[i] and not fatigue) or (self.starved[i] and not hunger):
                 self.metrics["recoveries"]+=1
+                if self.rules.track_needs:
+                    self.metrics["energy_recoveries"]+=int(self.exhausted[i] and not fatigue)
+                    self.metrics["hunger_recoveries"]+=int(self.starved[i] and not hunger)
                 self.event("recovered",runner=i,cell=p)
             self.exhausted[i],self.starved[i]=fatigue,hunger
             self.metrics["exhausted_ticks"]+=fatigue
@@ -344,6 +365,20 @@ class World52(World5):
                 self.heal_time[i]=0
                 self.health[i]+=1
                 self.event("healed",runner=i,cell=p)
+            if self.rules.track_needs and self.phase==self.rules.daylight:
+                self.metrics["sunset_samples"]+=1
+                self.metrics["sunset_energy_total"]+=self.energy[i]
+                self.metrics["sunset_satiety_total"]+=self.satiety[i]
+
+    def step5(self,actions):
+        attempts=0
+        if self.rules.track_needs and self.rules.needs:
+            attempts=sum(bool(a.move) and self.active(i) and
+                         (self.exhausted[i] or self.starved[i] or self.activity[i]!="awake")
+                         for i,a in enumerate(actions[:self.rules.population]))
+        super().step5(actions)
+        if self.rules.track_needs:
+            self.metrics["blocked_move_attempts"]+=attempts
 
     def ballot(self,actions):
         if self.hearing:

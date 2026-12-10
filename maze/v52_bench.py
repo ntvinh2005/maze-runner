@@ -53,13 +53,13 @@ def assistance(w):
     return actions
 
 
-def economy_control(period):
+def economy_control(period,workers=1):
     def controls(w):
         actions=[]
         for i,p in enumerate(w.positions):
             if p==w.store and w.food and w.satiety[i]<48:
                 act=one_tool(w,i,"eat_store")
-            elif i==0 and period:
+            elif i<workers and period:
                 if w.rations[i] and w.satiety[i]<43:
                     act=one_tool(w,i,"eat_ration")
                 elif w.exhausted[i] or (w.energy[i]<22 and w.activity[i]=="awake"):
@@ -71,7 +71,7 @@ def economy_control(period):
                 elif not w.starved[i]:
                     j=min(range(len(w.crops)),key=lambda k:(
                         {"ready":0,"empty":1,"harvested":1,"planted":2,"growing":2}[w.crops[k].status],
-                        -w.crops[k].age,manhattan(p,w.crops[k].cell),k))
+                        i!=k%workers,-w.crops[k].age,manhattan(p,w.crops[k].cell),k))
                     c=w.crops[j]
                     kind={"ready":"harvest","empty":"plant","harvested":"plant","planted":"tend","growing":"tend"}[c.status]
                     act=(one_tool(w,i,kind,j) if p==c.cell else towards(w,i,c.cell)) if w.tick%period==0 else Action()

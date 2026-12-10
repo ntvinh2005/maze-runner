@@ -11,14 +11,15 @@ from .v52_agents import CHECKPOINT,WARDEN,Mind52,load52
 from .v52_world import Rules52,World52
 
 PRESETS=("navigation","needs","farming","light","standard","strong-night","integrated")
+ECONOMIES={"balanced":"Balanced · V5.2.1","legacy":"Legacy · V5.2"}
 TEAM={"teacher":"V5.2 survival heuristic · scripted","learned":"V5.2 travel-balanced imitation · learned"}
 WARDENS={"mimic":"Loyal-policy control","passive":"Passive Warden · scripted","scripted":"Community Warden · scripted",
          "random":"Random legal Warden · scripted","learned":"V5.2 Warden · learned"}
 
 
-def setup(size=17,preset="farming",mode="specialized",population=None,**overrides):
-    if preset not in PRESETS:
-        raise ValueError("Unknown V5.2 scenario preset")
+def setup(size=17,preset="farming",mode="specialized",population=None,*,economy="legacy",**overrides):
+    if preset not in PRESETS or economy not in ECONOMIES:
+        raise ValueError("Unknown survival scenario or economy preset")
     day,night = (1,2) if size<=17 else (2,4)
     if preset in ("navigation","needs","farming"):
         day=night=0
@@ -34,6 +35,11 @@ def setup(size=17,preset="farming",mode="specialized",population=None,**override
                 night_sensing=6 if strong else 5,night_search=11 if strong else 8)
     if size==31 and preset!="standard":
         params.update(ticks=124,daylight=97)
+    if economy=="balanced":
+        params.update(economy=economy,initial_satiety=100.,awake_hunger=.28,sleep_hunger=.10,
+                      movement_hunger=.10,awake_energy=.40,movement_energy=.20,
+                      farming_energy=.45,climbing_energy=4.,holding_energy=4.,
+                      normalize_passive=True,recovery_actions=True,track_needs=True)
     params.update(overrides)
     return Rules52(**params)
 

@@ -175,7 +175,8 @@ async function load(data,label){
   playing=false;cursor=0;fps={start:0,count:0};last=0;
   $("recording").textContent=label;
   $("seed").textContent="SEED "+replay.seed+"  ·  "+replay.rules.size+"×"+replay.rules.size;
-  $("policy").textContent=replay.policies.runner+"  /  "+replay.policies.admin;
+  $("policy").textContent=replay.policies.runner+"  /  "+replay.policies.admin+
+    (replay.schema===52?"  ·  "+(replay.rules.economy==="balanced"?"Balanced economy":"Legacy economy"):"");
   $("timeline").max=replay.frames.length;
   conversation=new Conversation(replay);
   $("conversation").hidden=![5,52].includes(replay.schema);
@@ -304,7 +305,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):
+  return path.includes("/v521/")?"V5.2.1 · "+file.replaceAll("-"," "):
+    path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):
     path.includes("/v4/")||path.includes("/v5/")?(titles[file]??file):"Legacy · "+path.split("/").slice(-2).join(" / ").replace(".json","");
 }
 async function loadPath(path){
@@ -329,22 +331,26 @@ $("dismiss").onclick=()=>$("match").close();
 function matchupOptions(){
   const mode=$("mode").value, legacy=mode==="v4", survival=["survival","warden"].includes(mode),
     hidden=mode==="hidden"||mode==="warden", version=legacy?index:survival?v52:v5;
-  options($("runner"),version?.runners??{});
+  const runners={...version?.runners};
+  if(survival&&$("economy").value==="legacy")delete runners.rebalanced;
+  options($("runner"),runners);
   options($("saboteur"),survival?v52?.wardens??{}:v5?.saboteurs??{});
   $("saboteur-row").firstChild.textContent=survival?"Warden policy":"Saboteur policy";
   if(legacy&&index.runners.survival)$("runner").value="survival";
   if(!legacy&&version?.runners?.learned)$("runner").value="learned";
+  if(survival&&runners.rebalanced)$("runner").value="rebalanced";
   $("population").disabled=legacy||mode==="classic"||hidden;
   if(mode==="classic")$("population").value="4";
   if(hidden)$("population").value="5";
   $("population-row").hidden=legacy;
   $("saboteur-row").hidden=!hidden;$("reveal-row").hidden=!hidden;
   $("voice-row").hidden=legacy;$("abilities-row").hidden=legacy||mode==="classic";
-  $("farming-row").hidden=!survival;$("survival-preset-row").hidden=!survival;
+  $("farming-row").hidden=!survival;$("survival-preset-row").hidden=!survival;$("economy-row").hidden=!survival;
   for(const name of ["difficulty","schedule","food"])document.querySelector('[name="'+name+'"]').closest("label").hidden=survival;
   $("start").disabled=!version?.matches;
 }
 $("mode").onchange=matchupOptions;
+$("economy").onchange=matchupOptions;
 $("setup").onclick=async()=>{
   try{
     index=await response("/api/v4");
@@ -376,7 +382,7 @@ $("matchup").onsubmit=async e=>{
   if(mode!=="v4")Object.assign(opts,{mode,population:Number($("population").value),saboteur:$("saboteur").value,
     communication:f.has("communication"),capabilities:f.has("capabilities")});
   if(survival)Object.assign(opts,{mode:mode==="warden"?"hidden":"specialized",warden:$("saboteur").value,
-    preset:f.get("preset"),farming:f.has("farming")});
+    preset:f.get("preset"),economy:f.get("economy"),farming:f.has("farming")});
   $("start").disabled=true;
   $("match-status").textContent="Simulating autonomous match…";
   try{
@@ -408,6 +414,7 @@ try{
   const catalog=[...(v52?.recordings??[]),...(v5?.recordings??[]),...index.recordings,...index.legacy];
   options($("library"),Object.fromEntries(catalog.map(path=>[path,labelFor(path)])));
   const path=catalog.find(path=>path.endsWith("/"+query.get("replay"))||path===query.get("replay"))
+    ??catalog.find(path=>path.endsWith("/dusk-to-dawn.json"))
     ??catalog.find(path=>path.endsWith("/community-learned.json"))??catalog.find(path=>path.endsWith("/farming-teacher.json"))
     ??catalog.find(path=>path.endsWith("/team-learned.json"))??catalog.find(path=>path.endsWith("/field.json"))
     ??catalog.find(path=>path.endsWith("/expedition.json"))??catalog[0];

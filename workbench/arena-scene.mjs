@@ -451,9 +451,12 @@ export class Scene {
       this.traceMat.opacity=.44+.27*Math.sin(animate*7)**2;
     }
     if((mode==="farm"||mode==="shelter")&&r.schema===52){
-      const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):r.layout.beds[0];
+      const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):
+        a.activity?.[observer]==="sleep"?a.positions[observer]:r.layout.beds[0];
       const target=point(tile,this.center,.08);
-      const from=target.clone().add(new T.Vector3(mode==="farm"?-2.45:1.65,2.1,1.6));
+      const offset=mode==="farm"?new T.Vector3(-2.45,2.1,1.6):
+        new T.Vector3(-Math.sign(target.x)*1.65,2.1,-Math.sign(target.z)*1.6);
+      const from=target.clone().add(offset);
       this.camera.position.lerp(from,change||seek?1:1-Math.exp(-delta*8));
       this.camera.lookAt(target);
     }else if(mode==="glade"||focus?.kind==="gates_closed"){

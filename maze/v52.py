@@ -15,10 +15,20 @@ from .v3 import atomic_save
 from .v4_match import ADMINS,save
 from .v5 import summarize
 from .v52_agents import CHECKPOINT, GWIDTH, OWIDTH, Policy52,load52
-from .v52_match import PRESETS,TEAM,WARDENS,play,setup,verify52
+from .v52_match import ECONOMIES,PRESETS,TEAM,WARDENS,play,setup,verify52
 
 TEST=5_620_000
 VALID=5_600_000
+BALANCED_VALID=5_725_000
+
+
+def balanced_stage(target, episode):
+    stages=("needs","farming","light","standard","strong-night")
+    if target not in (*stages,"integrated"):
+        return target
+    ceiling=stages.index(target) if target in stages else len(stages)
+    index=min(episode//4,ceiling)
+    return (*stages,"integrated")[index]
 
 
 def batch(data):
@@ -80,6 +90,9 @@ def train(args):
     torch.manual_seed(args.seed)
     rng=np.random.default_rng([args.seed,520])
     model=load52(args.initial) if args.initial else Policy52()
+    if args.preserve_recovery_head:
+        model.option.requires_grad_(False)
+        model.base.options.requires_grad_(False)
     opt=torch.optim.Adam(model.parameters(),lr=.00018 if args.algorithm=="rl" else .0015)
     groups=[deque(maxlen=2500) for _ in range(3)]
     history=[]
@@ -89,6 +102,10 @@ def train(args):
               validation=args.validation)
     if args.balance_travel:
         spec["balance_travel"]=True
+    if args.economy!="legacy":
+        spec["economy"]=args.economy
+    if args.preserve_recovery_head:
+        spec["preserve_recovery_head"]=True
     args.out.mkdir(parents=True,exist_ok=True)
     if args.resume:
         p=torch.load(args.resume,map_location="cpu",weights_only=True)
@@ -110,7 +127,9 @@ def train(args):
         stage="needs" if args.algorithm=="imitation" and cursor<8 and args.preset in ("farming","light","strong-night") else args.preset
         if args.preset in ("light","strong-night") and 8<=cursor<16 and args.algorithm=="imitation":
             stage="farming"
-        rules=setup(args.size,stage)
+        if args.economy=="balanced" and args.algorithm=="imitation":
+            stage=balanced_stage(args.preset,cursor)
+        rules=setup(args.size,stage,economy=args.economy)
         row,_,records=play(rules,seed,"learned",model=model.eval(),collect=True,sample=True,
                            teacher=args.algorithm=="imitation" and (cursor<8 or cursor%4==0))
         ticks+=row["ticks"]
@@ -140,13 +159,18 @@ def train(args):
                 updates+=1
         if cursor%6 and cursor<stop and ticks<args.ticks and perf_counter()-start<args.seconds:
             continue
-        settings=setup(args.size,args.preset)
-        validation=summarize([play(settings,VALID+j,"learned",model=model.eval())[0]
+        settings=setup(args.size,args.preset,economy=args.economy)
+        validation_seed=BALANCED_VALID if args.economy=="balanced" else VALID
+        validation=summarize([play(settings,validation_seed+j,"learned",model=model.eval())[0]
                               for j in range(args.validation)])
         row=dict(episodes=cursor,ticks=ticks,transitions=transitions,updates=updates,loss=last_loss,
                  seconds=perf_counter()-start,phase=stage,validation=validation)
         history.append(row)
         key=(validation["success"],validation["escaped"],validation["survived"],-validation["hungry_ticks"])
+        if args.economy=="balanced":
+            key=(validation["success"],validation["escaped"]+.6*validation["key_delivery"],
+                 validation["survived"],validation["returns_before_dusk"],
+                 -validation["hungry_ticks"]-validation["exhausted_ticks"])
         improved=key>merit
         if improved:
             merit=key
@@ -169,6 +193,7 @@ def main():
     trainer.add_argument("--algorithm",choices=("imitation","rl"),default="imitation")
     trainer.add_argument("--size",type=int,default=17,choices=(13,17,25,31))
     trainer.add_argument("--preset",choices=PRESETS,default="farming")
+    trainer.add_argument("--economy",choices=ECONOMIES,default="legacy")
     trainer.add_argument("--seed",type=int,default=52)
     trainer.add_argument("--episodes",type=int,default=120)
     trainer.add_argument("--ticks",type=int,default=22000)
@@ -176,6 +201,8 @@ def main():
     trainer.add_argument("--validation",type=int,default=5)
     trainer.add_argument("--balance-travel",action="store_true",
                          help="Increase coverage of decisions with a navigable route during imitation")
+    trainer.add_argument("--preserve-recovery-head",action="store_true",
+                         help="Freeze the warm-started interaction and speech heads")
     trainer.add_argument("--initial",type=Path)
     trainer.add_argument("--resume",type=Path)
     trainer.add_argument("--out",type=Path,required=True)
@@ -184,6 +211,7 @@ def main():
     for cmd in (sub.add_parser("match"),sub.add_parser("evaluate")):
         cmd.add_argument("--size",type=int,choices=(13,17,25,31),default=17)
         cmd.add_argument("--preset",choices=PRESETS,default="light")
+        cmd.add_argument("--economy",choices=ECONOMIES,default="legacy")
         cmd.add_argument("--mode",choices=("classic","specialized","hidden"),default="specialized")
         cmd.add_argument("--population",type=int,choices=(4,5))
         cmd.add_argument("--runner",choices=TEAM,default="teacher")
@@ -206,7 +234,7 @@ def main():
     if args.command=="train":
         train(args)
         return
-    rules=setup(args.size,args.preset,args.mode,args.population,communication=not args.communication_off,
+    rules=setup(args.size,args.preset,args.mode,args.population,economy=args.economy,communication=not args.communication_off,
                 capabilities=not args.homogeneous,
                 explicit_unlock=not args.automatic_exit and args.preset!="navigation",
                 farming=not args.no_farming and args.preset not in ("needs","navigation"))

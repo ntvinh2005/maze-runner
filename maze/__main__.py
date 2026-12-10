@@ -92,31 +92,45 @@ def index_v5():
 
 
 def index_v52():
+    from .v521 import TEAM as REBALANCED_CHECKPOINT
     from .v52_agents import CHECKPOINT, WARDEN
-    from .v52_match import PRESETS, TEAM, WARDENS
+    from .v52_match import ECONOMIES, PRESETS, TEAM, WARDENS
+    runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
+    if (ROOT/REBALANCED_CHECKPOINT).is_file():
+        runners["rebalanced"]="V5.2.1 survival pilot · learned"
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for p in (ROOT/"artifacts/v52/recordings").glob("*.json")),
-                runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()},
+                                 for version in ("v52","v521")
+                                 for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
+                runners=runners,
                 wardens={k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
-                presets=PRESETS,matches=True)
+                presets=PRESETS,economies=ECONOMIES,matches=True)
 
 
 def browser_v52(data):
+    from .v521 import TEAM as REBALANCED_CHECKPOINT
     from .v52_agents import CHECKPOINT, WARDEN, load52
     from .v52_match import play, setup
     index=index_v52()
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
+    economy=data.get("economy","balanced")
     runner,admin,warden=data.get("runner"),data.get("admin"),data.get("warden","scripted")
     if (mode not in ("specialized","classic","hidden") or preset not in index["presets"]
+        or type(economy) is not str or economy not in index["economies"]
         or type(size) is not int or size not in (13,17,25,31) or type(seed) is not int
         or not 0<=seed<=2147483647 or type(population) is not int or population not in (4,5)
         or type(runner) is not str or runner not in index["runners"] or type(admin) is not str
         or admin not in index_v4()["admins"] or type(warden) is not str or warden not in index["wardens"]
         or any(type(data.get(key)) is not bool for key in ("gates","communication","capabilities","farming"))):
         raise ValueError("Invalid V5.2 matchup options")
-    rules=setup(size,preset,mode,population,gates=data["gates"],communication=data["communication"],
+    if runner=="rebalanced" and economy!="balanced":
+        raise ValueError("The V5.2.1 checkpoint uses the Balanced economy")
+    rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
                 capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"))
+    if runner=="rebalanced":
+        return play(rules,seed,"learned",admin,warden,record=True,model=load52(ROOT/REBALANCED_CHECKPOINT),
+                    control_label=index["runners"][runner],
+                    warden_model=load52(ROOT/WARDEN) if mode=="hidden" and warden=="learned" else None)[1]
     return play(rules,seed,runner,admin,warden,record=True,
                 model=load52(ROOT/CHECKPOINT) if runner=="learned" else None,
                 warden_model=load52(ROOT/WARDEN) if mode=="hidden" and warden=="learned" else None)[1]

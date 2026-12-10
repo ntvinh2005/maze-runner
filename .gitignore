@@ -18,6 +18,8 @@ artifacts/**/*.pt
 !artifacts/v52-training/*/best.pt
 !artifacts/v52-training/travel/last.pt
 !artifacts/v52-training/travel-light/last.pt
+!artifacts/v521-training/*/best.pt
+!artifacts/v521-training/team/last.pt
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
@@ -27,5 +29,6 @@ artifacts/**/*.png
 !artifacts/v4/screens/*.png
 !artifacts/v5/screens/*.png
 !artifacts/v52/screens/*.png
+!artifacts/v521/screens/*.png
 artifacts/video/
 

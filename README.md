@@ -2,6 +2,10 @@
 
 A local cooperative–adversarial reinforcement-learning experiment for **vibers**. Four interchangeable Runners explore a partially observed maze. The Administrator can alter a limited number of corridors. A neutral World Engine checks every edit.
 
+## V5.2.1 · Survival Economy
+
+Run `python -m maze workbench --port 8768` and select **Balanced** or **Legacy** in the Arena's New match form. [Watch the first dusk and the next morning](http://127.0.0.1:8768/workbench/arena3d.html?replay=dusk-to-dawn.json&at=61&camera=follow&runner=1) · [Economy calibration, recovery results and commands](docs/v521.md)
+
 ## V5.2 · Survive or Escape
 
 ```powershell
