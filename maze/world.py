@@ -24,6 +24,7 @@ class Rules:
     budget: int = 3
     candidates: int = 16
     edit_cost: float = .025
+    edit_interval: int = 0
     communication: bool = False
     signal_radius: int = -1
     radio_memory: int = 0
@@ -52,6 +53,7 @@ class Rules:
                 or not 0 <= self.night_patrols <= 12
                 or (self.night_patrols and not self.night_ticks)
                 or self.runner_health < 0
+                or self.edit_interval < 0
                 or not 0 <= self.radio_memory <= 64
                 or (self.radio_memory and (not self.communication or self.signal_radius < 0))
                 or (self.radio_intentions and not self.radio_memory)
@@ -396,6 +398,9 @@ class World:
             self._choices = None
             self.needs_admin = True
             self.event("night")
+        if not self.done and self.rules.edit_interval and self.budget and self.tick % self.rules.edit_interval==0:
+            self._choices = None
+            self.needs_admin = True
         base = float(1 if self.won else -1) if self.done else 0.
         potential_reward = self.rules.shaping*(self.rules.gamma*self.potential()-phi)
         reward = base + potential_reward

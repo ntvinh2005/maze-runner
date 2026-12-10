@@ -1,10 +1,10 @@
 import {at} from "./replay.mjs";
 
-const critical = new Set(["artifact","puzzle","shift","patrol_hit","runner_eliminated","team_escape"]);
+const critical = new Set(["artifact","puzzle","shift","replan","patrol_hit","runner_eliminated","team_escape"]);
 const beat = new Set(["puzzle","shift","team_escape"]);
 
 export function timeline(replay){
-  return replay.events.filter(e=>critical.has(e.kind));
+  return presentationEvents(replay).filter(e=>critical.has(e.kind));
 }
 
 export function shot(replay,tick,mode,selected,marks){
@@ -13,7 +13,9 @@ export function shot(replay,tick,mode,selected,marks){
   const mix=tick-Math.floor(tick);
   const event=mode==="director"?marks.findLast(e=>e.tick<=tick&&tick<e.tick+5):null;
   const subject=event?.runner??event?.runners?.[0]??selected;
-  const point=event?.opened??event?.cell??b.positions[subject];
+  const routeBlock=event?.kind==="replan"&&event.cell&&b.positions[subject];
+  const point=routeBlock?event.cell.map((p,i)=>(p+b.positions[subject][i])/2):
+    event?.closed??event?.cell??b.positions[subject];
   if(!point)return null;
   if(!event&&mode==="director")return null;
   if(event){
@@ -31,7 +33,14 @@ export function pace(tick,events){
 
 export function presentationEvents(replay){
   const strategic=(replay.cognition?.goals??[]).flatMap(goal=>
-    goal.reason==="observed blocked corridor"?[{kind:"replan",runner:goal.agent,tick:goal.tick+goal.duration}]:[]);
+    goal.reason==="observed blocked corridor"?[replanEvent(replay,goal)]:[]);
   return [...replay.events,...strategic].sort((a,b)=>a.tick-b.tick);
+}
+
+function replanEvent(replay,goal){
+  const tick=goal.tick+goal.duration,runner=goal.agent;
+  const spawn=replay.initial.positions[runner];
+  const cell=goal.blocked_cell?.map((coordinate,i)=>coordinate+spawn[i]);
+  return {kind:"replan",runner,tick,cell};
 }
 

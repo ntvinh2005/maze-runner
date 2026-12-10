@@ -279,6 +279,18 @@ export function render(canvas,data,tick,options={}){
     ctx.strokeStyle=event.kind==="runner_eliminated"?`rgba(228,131,133,${1-beat})`:`rgba(244,213,137,${1-beat})`;
     ctx.lineWidth=3;ctx.stroke();
   }
+  const detour=options.replans?.findLast(e=>e.kind==="replan"&&e.cell&&e.tick<=tick&&tick-e.tick<3);
+  if(detour&&!options.local&&!options.heat){
+    const [y,x]=detour.cell,{runner}=detour;
+    const [py,px]=pose[runner];
+    ctx.save();
+    ctx.setLineDash([s*.16,s*.09]);
+    line(ctx,[[xOf(px)+s/2,yOf(py)+s/2],[xOf(x)+s/2,yOf(y)+s/2]],COLORS[runner],3);
+    ctx.restore();
+    ctx.strokeStyle=COLORS[runner];
+    ctx.lineWidth=4;
+    ctx.strokeRect(xOf(x)+3,yOf(y)+3,s-6,s-6);
+  }
   if(spoken.length)speechBubbles(ctx,spoken,data,margin,margin,margin+count*s,margin+count*s);
   ctx.restore();
 }

@@ -12,11 +12,12 @@ INIT = """
 async ({path,director}) => {
   const {at, eventText, verify} = await import("/workbench/replay.mjs");
   const {render} = await import("/workbench/paint.mjs");
-  const {shot,timeline} = await import("/workbench/presentation.mjs");
+  const {presentationEvents,shot,timeline} = await import("/workbench/presentation.mjs");
   const response = await fetch(path);
   if (!response.ok) throw new Error("Could not read the replay");
   const replay = verify(await response.json());
   const cuts = timeline(replay);
+  const journal = presentationEvents(replay);
   const board = document.createElement("canvas");
   board.width = board.height = 900;
   const canvas = document.createElement("canvas");
@@ -36,10 +37,10 @@ async ({path,director}) => {
     const state = at(replay,whole);
     const escaped = state.escaped.filter(Boolean).length;
     const total = replay.rules.runners;
-    const mark = replay.events.findLast(e => ["shift","artifact","puzzle","night","escape","patrol_hit","runner_eliminated","team_escape","timeout"].includes(e.kind)&&e.tick<=whole);
+    const mark = journal.findLast(e => ["shift","replan","artifact","puzzle","night","escape","patrol_hit","runner_eliminated","team_escape","timeout"].includes(e.kind)&&e.tick<=whole);
     const ids = replay.events.find(e=>e.kind==="puzzle")?.runners ?? [];
     const selected = mark?.kind==="puzzle" ? ids[0] : -1;
-    render(board,replay,t,{trails:false,speech:true,selected,
+    render(board,replay,t,{trails:false,speech:true,selected,replans:cuts,
       shot:director?shot(replay,t,"director",Math.max(0,selected),cuts):null});
     ctx.fillStyle="#131e17"; ctx.fillRect(0,0,1920,1080);
     ctx.fillStyle="#233126"; ctx.fillRect(38,40,542,1000);
@@ -67,6 +68,8 @@ async ({path,director}) => {
     ctx.fillStyle=gold;ctx.fillRect(675,1027,925*progress,5);
     if(mark){
       let caption = eventText(mark);
+      if(mark.kind==="shift") caption = "Maze reconfigured";
+      if(mark.kind==="replan") caption = "Route blocked · Replanning";
       if(mark.kind==="puzzle") caption = ids.map(i=>["Mica","Fen","Ember","Nettle"][i]).join(" + ")+" opened the gate";
       ctx.fillStyle="#162018";ctx.fillRect(71,755,470,120);
       text("LATEST EVENT  /  T+"+String(mark.tick).padStart(3,"0"),91,790,gold,"bold 18px Consolas");

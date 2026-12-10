@@ -154,7 +154,7 @@ function paint(){
     follow($("maze"),replay,cursor,selected);
   }else{
     render($("maze"),replay,cursor,{selected,trails:$("trails").checked,vision:$("vision").checked,
-      speech:$("speech").checked,shot:shot(replay,cursor,$("shot-mode").value,selected,cuts)});
+      speech:$("speech").checked,shot:shot(replay,cursor,$("shot-mode").value,selected,cuts),replans:cuts});
   }
   if(last===whole)return;
   last=whole;

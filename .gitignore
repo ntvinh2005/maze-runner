@@ -12,5 +12,6 @@ artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
 !artifacts/v2/cognition.png
 !artifacts/v3/cinema.png
+!artifacts/v31/route-blocked.png
 artifacts/video/
 

@@ -220,11 +220,12 @@ class StrategicTeam(Team):
                 route = current["route"]
                 if route and route[0]==mind.position:
                     route = route[1:]
+                blocked = next((p for p in route if mind.cells[p].wall),None)
                 reason = None
                 if (kind=="relic" and (not remaining or target in mind.visible and mind.cells[target].feature!="relic")
                         or kind=="plate" and solved or kind=="exit" and not opened):
                     reason = "objective changed"
-                elif any(mind.cells[p].wall for p in route):
+                elif blocked is not None:
                     reason = "observed blocked corridor"
                 elif prior and prior[:4]!=(night,health[i],remaining,solved):
                     reason = "phase, health or mission changed"
@@ -236,6 +237,8 @@ class StrategicTeam(Team):
                     reason = "budget elapsed"
                 if reason:
                     self.close(i,tick,reason)
+                    if reason=="observed blocked corridor":
+                        current["blocked_cell"] = blocked
                     mind.events.append((tick,reason,mind.position))
                     self.previous[i] = kind
                 else:

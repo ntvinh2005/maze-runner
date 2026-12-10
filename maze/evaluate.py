@@ -32,8 +32,11 @@ def digest(board,state):
 @torch.no_grad()
 def episode(rules, seed, runner="reference", admin="random", *, device="cpu", record=False,
             labels=None, greedy=True, memory=True, communication="normal",
-            policy_seed=None, controller=None, admin_strategy="greedy", admin_rollout=None):
-    world = World(rules,seed)
+            policy_seed=None, controller=None, admin_strategy="greedy", admin_rollout=None,
+            admin_decider=None, admin_trace=None, world=None, first_edit=None):
+    if world is not None and (record or controller is None or world.rules!=rules or world.seed!=seed):
+        raise ValueError("Continuations require an existing matching world and controller")
+    world = World(rules,seed) if world is None else world
     action_seed = seed if policy_seed is None else policy_seed
     rng = np.random.default_rng([action_seed,917])
     if not greedy:
@@ -64,15 +67,23 @@ def episode(rules, seed, runner="reference", admin="random", *, device="cpu", re
         intentions = None
         public_edit_window = bool(world.needs_admin and rules.budget and world.tick)
         if world.needs_admin:
-            if isinstance(admin,str):
+            if first_edit is not None:
+                admin_action,first_edit = first_edit,None
+            elif admin_decider is not None:
+                admin_action = admin_decider(world,controller,rng)
+            elif isinstance(admin,str):
                 admin_action = scripted_admin(world,admin,rng)
             else:
-                obs = tensors(world.global_observation(),device)
+                observe = admin.observe(world) if hasattr(admin,"observe") else world.global_observation()
+                obs = tensors(observe,device)
                 logits,admin_value = admin(*(x[None] for x in obs))
                 distribution,action = sample(logits,greedy if admin_strategy=="greedy" else False)
                 admin_action = int(action.item())
-                if record:
+                if record or admin_trace is not None:
                     admin_probs = distribution.probs[0].tolist()
+            if admin_trace is not None:
+                admin_trace.append(dict(tick=world.tick,action=admin_action,legal=len(world.choices()),
+                                        probabilities=admin_probs))
             cost = world.administer(admin_action)
             if admin_rollout is not None and not isinstance(admin,str):
                 admin_rollout.append([*(x.cpu().numpy() for x in obs),admin_action,
