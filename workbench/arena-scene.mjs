@@ -93,6 +93,9 @@ export class Scene {
     this.modules=new Map();this.gates=[];this.legacy={};
     this.creatures=new Map();
     this.shifts=replay.events.filter(e=>e.kind==="shift");
+    this.wallWarnings=replay.events.filter(e=>e.kind==="shift_warning");
+    this.routeChanges=replay.frames.flatMap((frame,i)=>(frame.strategy?.reroutes??[])
+      .filter(event=>event.old_route&&event.new_route).map(event=>({...event,tick:i+1})));
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
     this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold","key_refused","key_flagged","pursuit_burst"].includes(e.kind));
     this.bursts=new Map(replay.events.filter(e=>e.kind==="pursuit_burst").map(e=>[e.tick+":"+e.creature,e]));
@@ -103,7 +106,7 @@ export class Scene {
     this.spawnMarks=replay.events.filter(e=>e.kind==="spawn");
     this.build();
     this.runners=replay.initial.positions.map((_,i)=>runner(this.world,replay.characters?.[i]?.color??COLORS[i]));
-    if(replay.schema===52)for(const cat of this.runners){
+    if([52,57].includes(replay.schema))for(const cat of this.runners){
       cat.ration=mesh(unit,mat("#d7b27a"),cat.body,.125,.23,-.04,.15,.13,.15,false);
     }
     this.keys=(replay.initial.access_keys??[null]).map(()=>keyDevice(this.world));
@@ -248,11 +251,21 @@ export class Scene {
         const at=point(p,c);mesh(unit,mat("#ba9b62"),world,at.x,.013,at.z,.49,.026,.49);
       }
     }
-    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,r.schema!==52);
-    if(r.schema===52)this.plots=community(world,r.layout,c);
+    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,![52,57].includes(r.schema));
+    if([52,57].includes(r.schema))this.plots=community(world,r.layout,c);
     this.traceMat=new T.MeshBasicMaterial({color:"#b5b5de",wireframe:true,transparent:true,opacity:.8});
     this.trace=mesh(unit,this.traceMat,world,0,0,0,1.025,wallHeight+0.045,1.025,false);
     this.trace.visible=false;
+    const warningMaterial=new T.MeshBasicMaterial({color:"#e0ad60",wireframe:true,transparent:true,opacity:.76});
+    this.moduleWarnings=Array.from({length:this.wallWarnings.length?6:0},()=>
+      mesh(unit,warningMaterial,world,0,0,0,1.04,1,1.04,false));
+    this.routeLines=this.routeChanges.length?["#e0ad60","#b1e2c5"].map(color=>{
+      const geometry=new T.BufferGeometry();
+      geometry.setAttribute("position",new T.BufferAttribute(new Float32Array(25*3),3));
+      const line=new T.Line(geometry,new T.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.9}));
+      line.visible=false;line.frustumCulled=false;world.add(line);
+      return line;
+    }):[];
   }
 
   creatureAt(id){
@@ -300,10 +313,37 @@ export class Scene {
     if(this.rim)this.rim.scale.y=lowered?.31:1;
     const recent=this.shifts.findLast(e=>e.tick<=t);
     this.frameBoard=this.occupiedBoard(t);
+    const animating=new Map();
+    for(const shift of this.shifts){
+      if(shift.tick<=t&&t-shift.tick<1.05){
+        animating.set(cellId(shift.opened),shift.tick);
+        animating.set(cellId(shift.closed),shift.tick);
+      }
+    }
+    const warning=this.wallWarnings.findLast(e=>e.tick<=t&&t<e.execute);
+    const marked=warning&&(mode==="admin"||mode==="director")?warning.swaps.flat():[];
+    const reroute=mode==="admin"?this.routeChanges.findLast(e=>e.tick<=t&&t-e.tick<8):null;
+    for(const [i,line] of this.routeLines.entries()){
+      const cells=reroute?.[i===0?"old_route":"new_route"];
+      line.visible=Boolean(cells?.length>1);
+      if(line.visible){
+        const buffer=line.geometry.attributes.position;
+        cells.forEach(([y,x],j)=>buffer.setXYZ(j,x-this.center,.10+i*.02,y-this.center));
+        buffer.needsUpdate=true;
+        line.geometry.setDrawRange(0,cells.length);
+      }
+    }
+    for(const [i,item] of this.moduleWarnings.entries()){
+      item.visible=i<marked.length;
+      if(item.visible){
+        item.position.copy(point(marked[i],this.center,height*.5));
+        item.scale.y=height;
+      }
+    }
     for(const {item,pos} of this.modules.values()){
       const closed=!this.frameBoard[pos[0]][pos[1]];
-      const moving=recent&&t-recent.tick<1.05&&(same(pos,recent.opened)||same(pos,recent.closed));
-      const progress=moving?T.MathUtils.smootherstep(t-recent.tick,0,1.05):1;
+      const moving=animating.get(cellId(pos));
+      const progress=moving===undefined?1:T.MathUtils.smootherstep(t-moving,0,1.05);
       const fraction=closed?progress:1-progress;
       item.visible=fraction>.02;
       item.scale.y=height*fraction;
@@ -460,7 +500,7 @@ export class Scene {
       this.trace.scale.y=height;
       this.traceMat.opacity=.44+.27*Math.sin(animate*7)**2;
     }
-    if((mode==="farm"||mode==="shelter")&&r.schema===52){
+    if((mode==="farm"||mode==="shelter")&&[52,57].includes(r.schema)){
       const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):
         a.activity?.[observer]==="sleep"?a.positions[observer]:r.layout.beds[0];
       const target=point(tile,this.center,.08);

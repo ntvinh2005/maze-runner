@@ -101,6 +101,7 @@ def index_v52():
     from .v55 import CHECKPOINT as EVACUATION_CHECKPOINT
     from .v55_match import LABELS as EVACUATION_LABELS
     from .v56 import LABELS as TACTICAL_LABELS, MODES as TACTICAL_MODES
+    from .v57 import RUNNERS as STRATEGY_RUNNERS, ADMIN_NAMES as STRATEGY_ADMINS, TEAM as MACRO, ADMIN as RANKER
     runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners["rebalanced"]="V5.2.1 survival pilot · learned"
@@ -112,13 +113,15 @@ def index_v52():
                     if (ROOT/(EVACUATION_CHECKPOINT if mode=="b4" else REBALANCED_CHECKPOINT)).is_file()})
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners.update({key:TACTICAL_LABELS[key] for key in TACTICAL_MODES[:4]})
+        runners.update({k:v for k,v in STRATEGY_RUNNERS.items() if k=="control57" or (ROOT/MACRO).is_file()})
+    strategy_admins={k:v for k,v in STRATEGY_ADMINS.items() if k!="ranking57" or (ROOT/RANKER).is_file()}
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for version in ("v52","v521","v53","v54","v55","v56")
+                                 for version in ("v52","v521","v53","v54","v55","v56","v57")
                                  for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
                 runners=runners,
                 wardens={**{k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
                          **generations("warden")},
-                admins={**ADMINS,**generations("administrator")},
+                admins={**ADMINS,**generations("administrator")},strategy_admins=strategy_admins,
                 presets=PRESETS,economies=ECONOMIES,matches=True)
 
 
@@ -131,6 +134,8 @@ def browser_v52(data):
     from .v55 import CHECKPOINT as EVACUATION_CHECKPOINT, actor_for
     from .v55_match import LABELS as EVACUATION_LABELS, rules_for as evacuation_rules, run as evacuate
     from .v56 import MODES as TACTICAL_MODES, match as tactical_match
+    from .v57 import ADMIN_NAMES as STRATEGY_ADMINS, RUNNERS as STRATEGY_RUNNERS, match as strategy_match
+    from .v57_world import setup57
     index=index_v52()
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
@@ -143,7 +148,8 @@ def browser_v52(data):
         or type(size) is not int or size not in (13,17,25,31) or type(seed) is not int
         or not 0<=seed<=2147483647 or type(population) is not int or population not in (4,5)
         or type(runner) is not str or runner not in index["runners"] or type(admin) is not str
-        or admin not in index["admins"] or type(warden) is not str or warden not in index["wardens"]
+        or admin not in index["admins"] and admin not in index["strategy_admins"]
+        or type(warden) is not str or warden not in index["wardens"]
         or predator not in ("classic","branches","coverage","burst","combined")
         or type(training_modules) is not bool
         or any(type(data.get(key)) is not bool for key in ("gates","communication","capabilities","farming"))):
@@ -151,7 +157,7 @@ def browser_v52(data):
     gen=available(ROOT,"loyal").get(runner)
     wgen=available(ROOT,"warden").get(warden) if mode=="hidden" else None
     agen=available(ROOT,"administrator").get(admin)
-    if (runner=="rebalanced" or runner in MODES or runner in EVACUATION_LABELS or runner in TACTICAL_MODES or gen or wgen or agen) and economy!="balanced":
+    if (runner=="rebalanced" or runner in MODES or runner in EVACUATION_LABELS or runner in TACTICAL_MODES or runner in STRATEGY_RUNNERS or gen or wgen or agen) and economy!="balanced":
         raise ValueError("This checkpoint uses the Balanced economy")
     rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
                 capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
@@ -161,6 +167,25 @@ def browser_v52(data):
     if agen:
         from .v53_admin import AdminController,load_admin
         decider=AdminController(load_admin(ROOT/agen.checkpoint))
+    if runner in STRATEGY_RUNNERS:
+        expanded,budget=data.get("dynamic",True),data.get("admin_budget",6)
+        if type(expanded) is not bool or type(budget) is not int or budget not in (3,6,8):
+            raise ValueError("Choose a wall budget of 3, 6 or 8")
+        if not expanded and (budget!=3 or admin in STRATEGY_ADMINS):
+            raise ValueError("Legacy walls use the three-edit budget and a legacy Administrator")
+        if agen:
+            raise ValueError("Use V5.3 transferred for the expanded legal menu")
+        settings=setup57(preset,size,budget,expanded,mode=mode,population=population,
+                         gates=rules.gates,communication=rules.communication,capabilities=rules.capabilities,
+                         farming=rules.farming,access_keys=rules.access_keys,predator=predator,
+                         training_modules=training_modules)
+        return strategy_match(seed,settings,load52(ROOT/REBALANCED_CHECKPOINT),runner=runner,admin=admin,
+                              warden="learned" if wgen else warden,
+                              warden_model=load52(ROOT/(wgen.checkpoint if wgen else WARDEN))
+                              if mode=="hidden" and (wgen or warden=="learned") else None,
+                              warden_label=wgen.label if wgen else None,record=True)[1]
+    if admin in STRATEGY_ADMINS:
+        raise ValueError("The expanded Administrator requires a V5.7 Runner configuration")
     if runner in TACTICAL_MODES:
         protocol=data.get("exit_protocol","b0")
         if protocol not in ("b0","b2","b3"):

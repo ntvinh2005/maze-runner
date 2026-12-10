@@ -86,7 +86,7 @@ export function verdict(replay,t,revealed){
     target.hidden=true;return;
   }
   const terminal=t>=info.reveal_tick;
-  const exposure=replay.events.find(e=>e.kind==="exposure"&&e.cause&&e.tick<=t);
+  const exposure=replay.events.find(e=>e.kind==="exposure"&&e.tick<=t);
   target.hidden=!(terminal||revealed||exposure);
   if(target.hidden)return;
   const title=document.createElement("strong"), paragraph=document.createElement("p");
@@ -97,7 +97,7 @@ export function verdict(replay,t,revealed){
     ? "Alive "+o.survived+"/5 · Escaped "+o.escaped+" · Formal exposure "+(o.exposed?"yes":"no")
       +" · Loyal team "+(o.success?"won":"fell short")+" · Administrator "+(o.administrator_win?"won":"fell short")
       +" · "+role+" "+(o.saboteur_win?"won":"fell short")
-    : exposure?"Exposed at T"+exposure.tick+" after corroborated key withholding.":
+    : exposure?"Exposed at T"+exposure.tick+(exposure.cause?" after corroborated key withholding.":" at a hearing."):
       "Objective: keep everyone alive, prevent every escape, and avoid formal exposure.";
   const policy=document.createElement("small");
   policy.textContent=info.hidden_policy+(info.detector?" · "+info.detector+" ballots":"");

@@ -45,9 +45,11 @@ class Proposal:
     subject: int | None = None
     root: int | None = None
     hops: int = 0
+    task: str | None = None
 
     def key(self):
-        return self.kind,self.cell,self.recipient,self.reply,self.subject
+        key=self.kind,self.cell,self.recipient,self.reply,self.subject
+        return key+(self.task,self.root) if self.task else key
 
 
 class Dialogue:

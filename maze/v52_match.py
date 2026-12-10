@@ -57,6 +57,9 @@ class Session52:
         self.admin_rng=np.random.default_rng([seed,782])
         self.transitions=0
 
+    def offers(self,world,i):
+        return world.dialogue.offers(world,i)
+
     def actions(self,model,warden_model,runner,warden,detector,detection,*,collect=False,
                 teacher=False,sample=False,collect_warden=False,collect_detection=False,
                 trace=None,frugal_teacher=False):
@@ -77,7 +80,7 @@ class Session52:
             actor_trace=None
             if trace is not None and (collect and not is_warden or collect_warden and is_warden):
                 actor_trace=lambda item,logp,value:trace.append((world.tick,i,item,logp,value))
-            action,data,belief=mind.decide(world.local[i],world.dialogue.offers(world,i),world.tools(i),ids,
+            action,data,belief=mind.decide(world.local[i],self.offers(world,i),world.tools(i),ids,
                 agent,detector,self.rng[i],teacher=(runner=="teacher" or teacher) and not is_warden,
                 warden=is_warden,mode=policy,sample=sample and ((not is_warden and collect and not teacher
                 and runner=="learned") or (is_warden and collect_warden)), detection=detection,
@@ -110,10 +113,13 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
         administrator=read_model(Path(V31_CHECKPOINT))
     initial_board=w.board.tolist() if record else None
     flat,examples=[],[]
+    advance=getattr(w,"advance_admin",None)
     while not w.done:
         if (deadline is not None and perf_counter()>=deadline) or (stop_tick is not None and w.tick>=stop_tick):
             return dict(summary(s),truncated=True),None,examples
         event_start=len(w.events)
+        if advance:
+            advance()
         pair=None
         if w.opportunity and (admin!="static" or admin_decider is not None):
             legal=w.options()
@@ -169,9 +175,14 @@ def summary(s):
 
 
 def verify52(data):
-    if data["schema"]!=52 or data["source"]!="simulation":
-        raise ValueError("Expected a V5.2 simulation recording")
-    if "exit_communication" in data["rules"]:
+    if data["schema"] not in (52,57) or data["source"]!="simulation":
+        raise ValueError("Expected a supported survival simulation recording")
+    decode_edit=lambda edit:tuple(map(tuple,edit))
+    if data["schema"]==57:
+        from .v57_world import Rules57, decode_edit, make_world
+        rules=Rules57(**data["rules"])
+        s=Session52(rules,data["seed"],make_world(rules,data["seed"]))
+    elif "exit_communication" in data["rules"]:
         from .v55_world import Rules55, make_world
         rules=Rules55(**data["rules"])
         s=Session52(rules,data["seed"],make_world(rules,data["seed"]))
@@ -183,8 +194,10 @@ def verify52(data):
         raise ValueError("V5.2 initial world mismatch")
     for frame in data["frames"]:
         s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
+        if data["schema"]==57:
+            w.advance_admin()
         if frame["edit"] is not None:
-            w.edit(tuple(map(tuple,frame["edit"])),w.options())
+            w.edit(decode_edit(frame["edit"]),w.options())
         actions=[Action(**dict(a,aim=None if a["aim"] is None else tuple(a["aim"]))) for a in frame["actions"]]
         w.step5(actions)
         if digest(w.snapshot())!=digest(frame["state"]):

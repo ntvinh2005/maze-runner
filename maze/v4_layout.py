@@ -35,7 +35,7 @@ def region(y, x, radius):
     return 3 + int(((math.atan2(x, -y) + math.pi / 8) % math.tau) / (math.pi / 4))
 
 
-def generate(size, seed, *, training_modules=False):
+def generate(size, seed, *, training_modules=False, outer_modules=False):
     rng = np.random.default_rng(seed)
     center = size // 2
     radius = center - .65
@@ -108,7 +108,8 @@ def generate(size, seed, *, training_modules=False):
             board[y,x] = 0
     # Only two opposite lattice endpoints are needed for opening a module.
     slots = tuple(sorted({global_pos(mid) for _,_,p,q,mid,a,b in links
-                         if (a == b == 1 or training_modules and a <= 2 and b <= 2)
+                         if (a == b == 1 or training_modules and a <= 2 and b <= 2
+                             or outer_modules and (a <= 2 or b <= 2 or a == b))
                          and max(map(abs,mid)) > glade+1
                          and global_pos(p) in seen and global_pos(q) in seen}))
     outer = sorted({global_pos(p) for p in nodes if global_pos(p) in seen

@@ -27,7 +27,7 @@
       <div class="camera-tools">
         <label><span class="sr">Camera</span><select id="camera"><option value="aerial">Aerial view</option><option value="follow">Follow Runner</option><option value="first">First person</option><option value="glade">Glade lookout</option><option value="farm" hidden>Farm</option><option value="shelter" hidden>Shelter</option><option value="director">Event director</option><option value="admin">Administrator</option></select></label>
         <button id="cutaway" aria-pressed="false" title="Lower walls in aerial views">Cutaway</button>
-        <button id="mystery" aria-pressed="false" hidden title="Toggle role details. The red Saboteur badge stays visible.">Mystery</button>
+        <button id="mystery" aria-pressed="false" hidden title="Cycle Marked, Mystery and Director spectator modes">Mystery</button>
         <button id="full" aria-label="Fullscreen" title="Fullscreen">⛶</button>
       </div>
       <section class="insights" aria-label="Match status">
@@ -79,8 +79,10 @@
         <label id="population-row">Inhabitants<select name="population" id="population"><option value="5">Five</option><option value="4">Four</option></select></label>
         <label>Runner policy<select name="runner" id="runner"></select></label>
         <label>Administrator<select name="admin" id="admin"></select></label>
+        <label id="dynamic-row" hidden>Maze control<select id="dynamic" name="dynamic"><option value="expanded">Expanded · Timed modules</option><option value="legacy">Legacy · Three edits</option></select></label>
+        <label id="wall-budget-row" hidden>Wall budget<select id="wall-budget" name="admin_budget"><option value="3">3 swap units</option><option value="6" selected>6 swap units</option><option value="8">8 swap units</option></select></label>
         <label id="saboteur-row" hidden>Saboteur policy<select name="saboteur" id="saboteur"></select></label>
-        <label id="reveal-row" hidden>Role details<select name="reveal" id="reveal"><option value="mystery">Mystery · Details at the end</option><option value="director">Director · Details from the start</option></select></label>
+        <label id="reveal-row" hidden>Role display<select name="reveal" id="reveal"><option value="marked">Marked · Red Warden indicator</option><option value="mystery">Mystery · Reveal on exposure or at the end</option><option value="director">Director · Role and details from the start</option></select></label>
         <label>Layout<select name="size"><option value="31">31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
         <label>Creatures<select name="difficulty"><option value="standard">Standard patrols</option><option value="calm">No creatures</option><option value="hunt">Heavy patrols</option></select></label>
         <label id="survival-preset-row">Survival scenario<select name="preset" id="survival-preset"><option value="light">Light survival</option><option value="navigation">Navigation</option><option value="needs">Needs without farming</option><option value="farming">Calm farming</option><option value="standard">Standard nights</option><option value="strong-night">Strong nights</option><option value="integrated">Integrated survival</option><option value="predator-night">Predator night · experimental</option></select></label>
