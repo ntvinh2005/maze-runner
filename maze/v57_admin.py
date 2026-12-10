@@ -67,9 +67,12 @@ def geometry_index(rows):
     return int(score.argmax())
 
 
+def timed_scores(rows):
+    return rows[:,8]*.85+rows[:,9]*.1+rows[:,10]*.55+rows[:,11]*.16+.09*rows[:,13]-.19*rows[:,0]
+
+
 def timed_index(rows):
-    score=rows[:,8]*.85+rows[:,9]*.1+rows[:,10]*.55+rows[:,11]*.16+.09*rows[:,13]-.19*rows[:,0]
-    return int(score.argmax())
+    return int(timed_scores(rows).argmax())
 
 
 @lru_cache(maxsize=1)

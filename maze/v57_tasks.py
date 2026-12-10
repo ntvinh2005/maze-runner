@@ -110,8 +110,8 @@ class TaskProtocol:
         msg.update(task=p.task,task_id=task_id)
         w.events[-1].update(task=p.task,task_id=task_id)
         if p.kind=="TASK_PROPOSAL":
-            self.tasks[i][task_id]=Plan(task_id,p.task,p.cell,i,p.recipient,w.tick,w.tick+LIFETIME,
-                                       "offered",w.positions[i])
+            self.tasks[i][task_id]=self.make_plan(w,task_id,p.task,p.cell,i,p.recipient,w.tick,
+                                                     "offered",i)
         else:
             status={"TASK_ACCEPT":"committed","TASK_REJECT":"rejected","TASK_CANCEL":"cancelled",
                     "TASK_COMPLETE":"reported"}.get(p.kind)
@@ -128,30 +128,42 @@ class TaskProtocol:
                     continue
                 ident=e["task_id"]
                 if e["type"]=="TASK_PROPOSAL":
-                    own[ident]=Plan(ident,e["task"],e["cell"],e["runner"],i,e["sent"],e["sent"]+LIFETIME,
-                                    "incoming",w.positions[i])
+                    own[ident]=self.make_plan(w,ident,e["task"],e["cell"],e["runner"],i,
+                                               e["sent"],"incoming",i)
                 elif ident in own:
-                    status={"TASK_ACCEPT":"committed","TASK_REJECT":"rejected","TASK_CANCEL":"cancelled",
-                            "TASK_COMPLETE":"reported"}.get(e["type"])
-                    if status:
-                        own[ident]=replace(own[ident],status=status)
+                    own[ident]=self.receive_update(own[ident],e)
             for ident,p in list(own.items()):
-                if p.status!="committed" or not w.active(i):
+                if p.status!="committed":
                     continue
                 peer=p.partner if i==p.initiator else p.initiator
-                at_target=manhattan(w.positions[i],p.target)<=1
-                together=w.active(peer) and w.positions[peer] in self.reach(w,w.positions[i],2)
-                complete=at_target and together and w.positions[i]!=p.start and (
-                    manhattan(w.positions[peer],p.target)<=1)
-                if p.kind=="food":
-                    complete=any(e["kind"]=="give_food" and e["tick"]>=p.created and
-                                 e["runner"]==p.partner and e["receiver"]==p.initiator
-                                 for e in reversed(w.events[-40:]))
-                elif p.kind=="resource":
-                    complete=at_target and together and bool(w.rations[i])
-                if complete:
+                result=self.completed(w,i,peer,p)
+                if result is not None:
                     own[ident]=replace(p,status="complete")
-                    w.event("task_complete",runner=i,peer=peer,task=p.kind,task_id=ident,cell=p.target)
+                    w.event("task_complete",runner=i,peer=peer,task=p.kind,task_id=ident,cell=p.target,**result)
+
+    @staticmethod
+    def make_plan(w,ident,kind,target,initiator,partner,created,status,i):
+        return Plan(ident,kind,target,initiator,partner,created,created+LIFETIME,status,w.positions[i])
+
+    @staticmethod
+    def receive_update(plan,event):
+        status={"TASK_ACCEPT":"committed","TASK_REJECT":"rejected","TASK_CANCEL":"cancelled",
+                "TASK_COMPLETE":"reported"}.get(event["type"])
+        return replace(plan,status=status) if status else plan
+
+    def completed(self,w,i,peer,p):
+        if not w.active(i):
+            return None
+        at_target=manhattan(w.positions[i],p.target)<=1
+        together=w.active(peer) and w.positions[peer] in self.reach(w,w.positions[i],2)
+        complete=at_target and together and w.positions[i]!=p.start and manhattan(w.positions[peer],p.target)<=1
+        if p.kind=="food":
+            complete=any(e["kind"]=="give_food" and e["tick"]>=p.created and
+                         e["runner"]==p.partner and e["receiver"]==p.initiator
+                         for e in reversed(w.events[-40:]))
+        elif p.kind=="resource":
+            complete=at_target and together and bool(w.rations[i])
+        return {} if complete else None
 
     def view_tasks(self,i,tick):
         return tuple(asdict(p) for p in self.tasks[i].values() if p.expires>tick)

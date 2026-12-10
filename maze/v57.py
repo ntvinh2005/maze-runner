@@ -37,8 +37,8 @@ class ScriptedMacro:
 
 
 class Session57(Session52):
-    def __init__(self,rules,seed,scorer=None,record=False):
-        super().__init__(rules,seed,make_world(rules,seed))
+    def __init__(self,rules,seed,scorer=None,record=False,world=None):
+        super().__init__(rules,seed,world if world is not None else make_world(rules,seed))
         schedule=Schedule.from_rules(rules)
         self.minds=[EvacuationMind("b2") if i==self.world.saboteur else
                     MacroMind(schedule,scorer,record) if scorer is not None and rules.team_tasks else
@@ -118,7 +118,8 @@ def load_macro(path=TEAM):
 
 
 def match(seed,rules,actor,*,runner="macro57",admin="static",warden="scripted",
-          warden_model=None,warden_label=None,record=False,scorer=None,controller=None):
+          warden_model=None,warden_label=None,record=False,scorer=None,controller=None,
+          session=None,runner_label=None,admin_label=None):
     from .v57_admin import controller_for
     labels={**RUNNERS,"scripted57":"V5.7 · Scripted macro control with C2 execution"}
     if scorer is None and runner!="control57":
@@ -130,12 +131,12 @@ def match(seed,rules,actor,*,runner="macro57",admin="static",warden="scripted",
     label=ADMIN_NAMES.get(admin,ADMINS.get(admin,admin))
     if rules.dynamic and admin in ("delay","transferred"):
         label=ADMIN_NAMES["timed57" if admin=="delay" else "historical57"]
-    session=Session57(rules,seed,scorer,record)
+    session=session if session is not None else Session57(rules,seed,scorer,record)
     started=perf_counter()
     row,data,_=play(rules,seed,"learned","static" if controller else admin,warden,
                     record=record,model=actor,session=session,warden_model=warden_model,
-                    admin_decider=controller,admin_label=label,warden_label=warden_label,
-                    control_label=labels[runner],observer=lambda s,a,e:s.observe(a,e))
+                    admin_decider=controller,admin_label=admin_label or label,warden_label=warden_label,
+                    control_label=runner_label or labels[runner],observer=lambda s,a,e:s.observe(a,e))
     events=session.world.events
     task_events=[e for e in events if e["kind"]=="task_complete"]
     row=dict(row,plans=len({e["task_id"] for e in task_events}),

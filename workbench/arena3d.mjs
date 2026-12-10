@@ -15,7 +15,9 @@ let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number
 const roleModes=["marked","mystery","director"];
 let roleMode=roleModes.includes(query.get("reveal"))?query.get("reveal"):"marked";
 let roleVisible=true;
-const survivalSchema=replay=>[52,57].includes(replay.schema);
+const survivalSchema=replay=>[52,57,58].includes(replay.schema);
+const longGameRunner=id=>["d0","d1","d2","d3"].includes(id);
+const strategyRunner=id=>["macro57","bounded57","control57"].includes(id)||longGameRunner(id);
 let sceneClass,quality=["low","medium","high","flat"].includes(query.get("quality"))?query.get("quality"):"medium";
 let fps={start:0,count:0};
 let initial=true;
@@ -130,7 +132,7 @@ function notice(value){
 }
 function check(data){
   if(data?.schema===1)return verify(data);
-  if(![4,5,52,57].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
+  if(![4,5,52,57,58].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
      !Array.isArray(data.events)||data.board?.length!==data.rules?.size||!data.layout?.gates||
      !data.initial?.positions||!data.outcome)throw new Error("This file is missing V4 replay data.");
   return data;
@@ -250,7 +252,9 @@ async function load(data,label){
     (survivalSchema(replay)?"  ·  "+(replay.rules.economy==="balanced"?"Balanced economy":"Legacy economy"):"");
   $("timeline").max=replay.frames.length;
   conversation=new Conversation(replay);
-  $("conversation").hidden=![5,52,57].includes(replay.schema);
+  $("conversation").hidden=![5,52,57,58].includes(replay.schema);
+  $("plan-inspector").hidden=replay.schema!==58;
+  $("plan-inspector").open=initial&&!$("plan-inspector").hidden&&query.get("inspect")==="1";
   $("survival-panel").hidden=!survivalSchema(replay)||!replay.rules.needs;
   $("camera").querySelector('[value="farm"]').hidden=!survivalSchema(replay)||!replay.layout.farm.length;
   $("camera").querySelector('[value="shelter"]').hidden=!survivalSchema(replay);
@@ -369,6 +373,7 @@ function update(){
   $("mystery").textContent=roleMode[0].toUpperCase()+roleMode.slice(1);
   $("mystery").setAttribute("aria-pressed",String(roleMode==="director"));
   verdict(replay,tick,roleMode==="director");
+  if(!$("plan-inspector").hidden&&$("plan-inspector").open)updatePlanInspector(tick);
   conversation?.updateLog(tick,selected,localVoice(),(time,runner)=>{selectCrew(runner);scrub(time,true);});
   for(const [i,li] of [...$("events").children].entries()){
     const row=li.firstChild,active=events[i]===event;
@@ -409,7 +414,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v57/")?"V5.7 · "+file.replaceAll("-"," "):
+  return path.includes("/v58/")?"V5.8 · "+file.replaceAll("-"," "):
+    path.includes("/v57/")?"V5.7 · "+file.replaceAll("-"," "):
     path.includes("/v56/")?"V5.6 · "+file.replaceAll("-"," "):
     path.includes("/v55/")?"V5.5 · "+file.replaceAll("-"," "):
     path.includes("/v54/")?"V5.4 · "+file.replaceAll("-"," "):
@@ -429,6 +435,25 @@ $("timeline").oninput=e=>scrub(Number(e.target.value),true);
 $("camera").onchange=update;
 $("local-voice").onchange=update;
 $("conversation").ontoggle=update;
+$("plan-inspector").ontoggle=update;
+
+function updatePlanInspector(tick){
+  const plan=replay.frames[tick-1]?.strategy?.runners?.[selected]?.value_experiment;
+  const name=action=>({independent:"Continue independently",continue:"Continue plan",TASK_PROPOSAL:"Propose",
+    TASK_ACCEPT:"Accept",TASK_REJECT:"Decline",TASK_CANCEL:"Cancel",TASK_COMPLETE:"Report completion",
+    ROUTE_UPDATE:"Report blocked route"})[action]??action;
+  const signed=x=>(x>=0?"+":"")+x.toFixed(2);
+  const components=["Survival","Mission","Team benefit","Time and recovery cost"];
+  const details=values=>values?.map((x,i)=>components[i]+" "+signed(x)).join(" · ");
+  $("plan-decision").textContent=plan?name(plan.action)+(plan.task?" · "+TASK_NAMES[plan.task]:"")+
+    " · Independent goal was "+plan.baseline:"No plan-value decision recorded for this Runner at this tick.";
+  $("plan-values").textContent=plan?.value?details(plan.value)+
+    (plan.alternative?" · Best other option was "+name(plan.alternative.action)+" ("+details(plan.alternative.value)+")":""):
+    "Values are relative to continuing independently.";
+  const edit=replay.strategy?.administrator?.findLast(e=>e.tick<tick);
+  $("admin-values").textContent=edit?"Administrator at T"+edit.tick+" · Timed "+signed(edit.timed)+
+    " · Learned adjustment "+signed(edit.correction)+(edit.swaps?" · "+edit.swaps.length+" swaps":" · No edit"):"";
+}
 $("mystery").onclick=()=>{roleMode=roleModes[(roleModes.indexOf(roleMode)+1)%roleModes.length];update();};
 $("cutaway").onclick=e=>e.target.setAttribute("aria-pressed",String(e.target.getAttribute("aria-pressed")==="false"));
 $("full").onclick=async()=>{
@@ -444,7 +469,7 @@ function matchupOptions(){
   const currentRunner=$("runner").value;
   const admins={...(survival?v52?.admins??index.admins:index.admins)};
   if(survival){
-    for(const key of Object.keys(runners))if(key.endsWith("57")&&$("economy").value==="legacy")delete runners[key];
+    for(const key of Object.keys(runners))if(strategyRunner(key)&&$("economy").value==="legacy")delete runners[key];
   }
   if(survival&&$("economy").value==="legacy"){
     delete runners.rebalanced;
@@ -474,7 +499,7 @@ function matchupOptions(){
   $("start").disabled=!version?.matches;
 }
 function strategyOptions(){
-  const strategy=["macro57","bounded57","control57"].includes($("runner").value);
+  const strategy=strategyRunner($("runner").value);
   const expanded=strategy&&$("dynamic").value==="expanded";
   $("dynamic-row").hidden=!strategy;
   $("wall-budget-row").hidden=!expanded;
@@ -485,6 +510,7 @@ function strategyOptions(){
     for(const key of Object.keys(values))if(key.startsWith("evolution-"))delete values[key];
   }
   if(expanded)Object.assign(values,v52?.strategy_admins);
+  if(!longGameRunner($("runner").value))delete values.residual58;
   options($("admin"),values);
   if(values[admin])$("admin").value=admin;
 }
@@ -531,7 +557,7 @@ $("matchup").onsubmit=async e=>{
   if(survival)Object.assign(opts,{mode:mode==="warden"?"hidden":"specialized",warden:$("saboteur").value,
     preset:f.get("preset"),predator:f.get("predator"),economy:f.get("economy"),
     farming:f.has("farming"),training_modules:f.has("training_modules")});
-  if(survival&&["macro57","bounded57","control57"].includes(opts.runner)){
+  if(survival&&strategyRunner(opts.runner)){
     opts.dynamic=f.get("dynamic")==="expanded";
     opts.admin_budget=opts.dynamic?Number(f.get("admin_budget")):3;
   }
@@ -566,6 +592,7 @@ try{
   const catalog=[...(v52?.recordings??[]),...(v5?.recordings??[]),...index.recordings,...index.legacy];
   options($("library"),Object.fromEntries(catalog.map(path=>[path,labelFor(path)])));
   const path=catalog.find(path=>path.endsWith("/"+query.get("replay"))||path===query.get("replay"))
+    ??catalog.find(path=>path.endsWith("/paired-key-escort-accept.json"))
     ??catalog.find(path=>path.endsWith("/learned-cooperation.json"))
     ??catalog.find(path=>path.endsWith("/dusk-to-dawn.json"))
     ??catalog.find(path=>path.endsWith("/community-learned.json"))??catalog.find(path=>path.endsWith("/farming-teacher.json"))
