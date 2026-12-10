@@ -20,13 +20,14 @@
   <main>
     <section class="arena" id="arena" aria-label="3D simulation arena">
       <div id="viewport"></div>
+      <div id="runner-badges" aria-hidden="true"></div>
       <div id="speech-bubbles" aria-hidden="true"></div>
       <div id="notice" role="status" class="notice" hidden></div>
       <div class="coordinates"><span id="recording">Loading recording</span><span id="seed"></span></div>
       <div class="camera-tools">
         <label><span class="sr">Camera</span><select id="camera"><option value="aerial">Aerial view</option><option value="follow">Follow Runner</option><option value="first">First person</option><option value="glade">Glade lookout</option><option value="farm" hidden>Farm</option><option value="shelter" hidden>Shelter</option><option value="director">Event director</option><option value="admin">Administrator</option></select></label>
         <button id="cutaway" aria-pressed="false" title="Lower walls in aerial views">Cutaway</button>
-        <button id="mystery" aria-pressed="false" hidden title="Toggle spectator role reveal">Mystery</button>
+        <button id="mystery" aria-pressed="false" hidden title="Toggle role details. The red Saboteur badge stays visible.">Mystery</button>
         <button id="full" aria-label="Fullscreen" title="Fullscreen">⛶</button>
       </div>
       <section class="insights" aria-label="Match status">
@@ -79,7 +80,7 @@
         <label>Runner policy<select name="runner" id="runner"></select></label>
         <label>Administrator<select name="admin" id="admin"></select></label>
         <label id="saboteur-row" hidden>Saboteur policy<select name="saboteur" id="saboteur"></select></label>
-        <label id="reveal-row" hidden>Role presentation<select name="reveal" id="reveal"><option value="mystery">Mystery · Reveal at the end</option><option value="director">Director · Reveal from the start</option></select></label>
+        <label id="reveal-row" hidden>Role details<select name="reveal" id="reveal"><option value="mystery">Mystery · Details at the end</option><option value="director">Director · Details from the start</option></select></label>
         <label>Layout<select name="size"><option value="31">31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
         <label>Creatures<select name="difficulty"><option value="standard">Standard patrols</option><option value="calm">No creatures</option><option value="hunt">Heavy patrols</option></select></label>
         <label id="survival-preset-row">Survival scenario<select name="preset" id="survival-preset"><option value="light">Light survival</option><option value="navigation">Navigation</option><option value="needs">Needs without farming</option><option value="farming">Calm farming</option><option value="standard">Standard nights</option><option value="strong-night">Strong nights</option><option value="integrated">Integrated survival</option><option value="predator-night">Predator night · experimental</option></select></label>

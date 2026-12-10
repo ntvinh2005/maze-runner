@@ -16,6 +16,56 @@ let sceneClass,quality=["low","medium","high","flat"].includes(query.get("qualit
 let fps={start:0,count:0};
 let initial=true;
 const ui=$("arena");
+const CAPABILITY_ICONS={
+  sprinter:["ϟ","Sprinter"],scout:["⌕","Scout"],guardian:["⛨","Guardian"],
+  climber:["↟","Climber"],sentinel:["◈","Sentinel"],ordinary:["•","Runner"]
+};
+let runnerBadges=[];
+
+function badgeFor(i){
+  const cap=replay.characters?.[i]?.capability??"ordinary";
+  const isSaboteur=i===replay.spectator?.saboteur;
+  const role=replay.spectator?.role??"Saboteur";
+  const [icon,label]=CAPABILITY_ICONS[cap]??CAPABILITY_ICONS.ordinary;
+  return {icon:isSaboteur?"!":icon,label:isSaboteur?role+" · "+label:label,cap,isSaboteur};
+}
+
+function renderRunnerBadges(){
+  runnerBadges=replay.initial.positions.map((_,i)=>{
+    const badge=document.createElement("span");
+    const {icon,label,cap,isSaboteur}=badgeFor(i);
+    badge.className="runner-badge";
+    badge.dataset.runner=String(i);
+    badge.dataset.capability=cap;
+    if(isSaboteur)badge.dataset.role="saboteur";
+    badge.style.setProperty("--runner",replay.characters?.[i]?.color??COLORS[i]);
+    badge.title=label;
+    badge.textContent=icon;
+    badge.hidden=true;
+    return badge;
+  });
+  // Reserve the real head position for the role badge when runners cluster.
+  runnerBadges.sort((a,b)=>Boolean(b.dataset.role)-Boolean(a.dataset.role));
+  $("runner-badges").replaceChildren(...runnerBadges);
+}
+
+function drawRunnerBadges(camera){
+  const {clientWidth:w,clientHeight:h}=ui;
+  const filled=[];
+  for(const badge of runnerBadges){
+    const i=Number(badge.dataset.runner);
+    const anchor=camera==="first"&&i===selected?null:view.speechAnchor?.(i);
+    badge.hidden=!anchor;
+    if(!anchor)continue;
+    const x=Math.min(w-11,Math.max(11,w*anchor.x/100));
+    const y=Math.min(h-4,Math.max(20,h*anchor.y/100));
+    const center=[0,-22,22,-44,44].map(dx=>x+dx).find(p=>p>=11&&p<=w-11&&
+      !filled.some(q=>Math.abs(q.x-p)<20&&Math.abs(q.y-y)<20))??x;
+    filled.push({x:center,y});
+    badge.style.left=center+"px";
+    badge.style.top=y+"px";
+  }
+}
 
 function say(e){
   const name=NAMES[e.runner]??"Runner";
@@ -120,7 +170,8 @@ class FlatView{
     for(const key of s.access_keys??[{cell:s.key}])dot(key.cell,"#acd0bd");
     for(const b of s.creatures??(s.patrols??[]).map(pos=>({pos})))dot(b.pos,"#25272a",.38);
     s.positions.forEach((p,i)=>{if(!s.escaped[i]&&(s.health?.[i]??1)>0)dot(p,COLORS[i],.34);});
-    this.anchors=s.positions.map(([y,x])=>({x:(x0+(x+.5)*cell)/w*100,y:(y0+(y+.5)*cell)/h*100}));
+    this.anchors=s.positions.map(([y,x],i)=>s.escaped[i]||(s.health?.[i]??1)<=0?null:
+      {x:(x0+(x+.5)*cell)/w*100,y:(y0+(y+.5)*cell)/h*100});
   }
   speechAnchor(i){return this.anchors?.[i];}
   dispose(){this.container.replaceChildren();}
@@ -153,7 +204,9 @@ function renderCrew(){
     const button=document.createElement("button");button.type="button";
     const marker=document.createElement("i");
     const character=replay.characters?.[i];
-    marker.style.setProperty("--runner",character?.color??COLORS[i]);button.append(marker,document.createTextNode(character?.name??NAMES[i]));
+    const name=character?.name??NAMES[i];
+    button.setAttribute("aria-label",name+" · "+badgeFor(i).label);
+    marker.style.setProperty("--runner",character?.color??COLORS[i]);button.append(marker,document.createTextNode(name));
     if(character){
       const cap=document.createElement("small");cap.textContent=character.capability;button.append(cap);
     }
@@ -193,7 +246,7 @@ async function load(data,label){
   $("camera").querySelector('[value="shelter"]').hidden=replay.schema!==52;
   if($("camera").selectedOptions[0]?.hidden)$("camera").value="aerial";
   $("mystery").hidden=replay.spectator?.saboteur==null;
-  renderCrew();renderEvents();
+  renderCrew();renderRunnerBadges();renderEvents();
   await makeView();
   if(initial){
     const modes=["aerial","follow","first","glade","director","admin","farm","shelter"];
@@ -313,6 +366,7 @@ function loop(time){
     if(before!==Math.floor(cursor))update();
   }
   view.draw(cursor,$("camera").value,selected,$("cutaway").getAttribute("aria-pressed")==="true",time);
+  drawRunnerBadges($("camera").value);
   conversation?.draw(cursor,view,selected,localVoice(),$("camera").value);
   if(!fps.start)fps.start=time;
   fps.count++;

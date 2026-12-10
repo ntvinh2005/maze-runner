@@ -24,8 +24,13 @@ dialog{width:min(560px,calc(100% - 26px));color:var(--ink);background:#1c281f;bo
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:minmax(420px,62dvh) auto auto}.journal{grid-row:3;grid-column:1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}.events{grid-column:1/-1;max-height:340px}.top{height:59px}.top nav{gap:10px}.top nav a{font-size:10px}.coordinates{top:52px}.telemetry{font-size:10px}}
 @media(max-width:440px){.top nav a{display:none}.camera-tools{right:9px;top:8px}.coordinates{left:12px}.insights{left:10px;bottom:36px;min-width:190px}.transport{padding:8px;gap:4px}.transport button{min-width:31px;padding:7px}.progress{gap:4px;margin:0 3px}.fields{grid-template-columns:1fr}.telemetry{left:10px}}
-#speech-bubbles{position:absolute;inset:0;pointer-events:none;z-index:3}
-.speech-bubble{position:absolute;transform:translate(-50%,calc(-100% - 9px));width:max-content;max-width:190px;border:1px solid var(--speaker);border-radius:8px;padding:7px 10px;background:#151e18f7;box-shadow:0 3px 16px #10140e8f;color:#fff3dc;display:grid;gap:2px;font-size:13px;line-height:1.25}
+#runner-badges,#speech-bubbles{position:absolute;inset:0;pointer-events:none;z-index:3}
+.runner-badge{position:absolute;transform:translate(-50%,calc(-100% + 3px));width:20px;height:20px;
+  box-sizing:border-box;border:1px solid var(--runner);border-radius:50%;display:grid;place-items:center;
+  background:#182019f5;color:#fff7e8;box-shadow:0 1px 5px #0b0e0bbd;font:600 14px/1 "Segoe UI Symbol",system-ui,sans-serif}
+.runner-badge[hidden]{display:none}
+.runner-badge[data-role="saboteur"]{z-index:1;background:#bd2336;border-color:#ffd2ce;color:#fff;font-size:15px}
+.speech-bubble{position:absolute;transform:translate(-50%,calc(-100% - 25px));width:max-content;max-width:190px;border:1px solid var(--speaker);border-radius:8px;padding:7px 10px;background:#151e18f7;box-shadow:0 3px 16px #10140e8f;color:#fff3dc;display:grid;gap:2px;font-size:13px;line-height:1.25}
 .speech-bubble:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-6px;width:8px;height:8px;background:#151e18;border-right:1px solid var(--speaker);border-bottom:1px solid var(--speaker);transform:rotate(45deg)}
 .speech-bubble strong{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
 .crew button small{display:block;color:var(--quiet);font-size:10px;padding-left:15px;text-transform:capitalize}
