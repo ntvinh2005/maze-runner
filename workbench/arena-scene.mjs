@@ -61,7 +61,7 @@ export class Scene {
   constructor(container,replay,quality){
     this.replay=replay;this.container=container;this.quality=quality;
     this.center=(replay.rules.size-1)/2;
-    this.v4=replay.schema===4;
+    this.v4=replay.schema>=4;
     this.radius=replay.layout?.radius??this.center;
     this.world=new T.Scene();
     this.world.background=new T.Color(dayColors[0]);
@@ -94,11 +94,13 @@ export class Scene {
     this.creatures=new Map();
     this.shifts=replay.events.filter(e=>e.kind==="shift");
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
-    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit"].includes(e.kind));
-    this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio"].includes(e.kind));
+    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold"].includes(e.kind));
+    this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio","sprint","hold","warning"].includes(e.kind));
+    this.climbs=replay.events.filter(e=>e.kind==="climb");
+    this.landings=replay.events.filter(e=>e.kind==="climb_landed");
     this.spawnMarks=replay.events.filter(e=>e.kind==="spawn");
     this.build();
-    this.runners=replay.initial.positions.map((_,i)=>runner(this.world,COLORS[i]));
+    this.runners=replay.initial.positions.map((_,i)=>runner(this.world,replay.characters?.[i]?.color??COLORS[i]));
     this.key=keyDevice(this.world);
     this.frameBoard=null;this.lastMode=null;this.lastTick=null;
     this.size=new ResizeObserver(()=>this.resize());this.size.observe(container);
@@ -169,6 +171,16 @@ export class Scene {
     batches(this.blocks,unit,this.concrete,stone);
     batches(this.blocks,unit,mat("#acaa94"),roof);
     batches(this.blocks,new T.IcosahedronGeometry(1,0),mat("#99a385"),ivy,false);
+    const ivyWalls=[];
+    for(const [a,wall,b] of r.layout?.climbs??[]){
+      const dirX=a[1]===b[1]?0:1;
+      for(const sign of [-1,1])for(let j=0;j<9;j++){
+        const offset=Math.sin(j*1.7)*.17;
+        ivyWalls.push({x:wall[1]-c+(dirX?sign*.502:offset),z:wall[0]-c+(dirX?offset:sign*.502),
+                       y:.075+j*.105,sx:.12,sy:.093,sz:.11,color:greens[j%4]});
+      }
+    }
+    batches(this.blocks,new T.IcosahedronGeometry(1,0),mat("#9eb776"),ivyWalls,false);
     batches(world,unit,mat("#666d5e"),plinth,false);
     if(this.v4){
       const rim=[],cap=[],posts=[];
@@ -328,6 +340,17 @@ export class Scene {
       const heading=move?to.clone().sub(from):from.clone().sub(point(prev,this.center));
       if(heading.lengthSq()>.01)cat.yaw=Math.atan2(heading.x,heading.z);
       cat.root.position.copy(from.lerp(to,blend));
+      const climb=this.climbs.findLast(e=>e.runner===i&&e.tick<=t&&t<e.end);
+      if(climb&&this.landings.some(e=>e.runner===i&&e.tick===climb.end)){
+        const progress=(t-climb.tick)/(climb.end-climb.tick);
+        const climbHeight=wallHeight+.2;
+        const start=point(climb.cell,this.center);
+        const end=point(climb.landing,this.center);
+        const across=clamp((progress-.32)/.36,0,1);
+        cat.root.position.copy(start.lerp(end,across));
+        cat.root.position.y=climbHeight*clamp(Math.min(progress,1-progress)/.30,0,1);
+        cat.yaw=Math.atan2(climb.landing[1]-climb.cell[1],climb.landing[0]-climb.cell[0]);
+      }
       const concurrent=a.positions.map((p2,j)=>same(p2,p)?j:-1).filter(j=>j>=0);
       const spread=concurrent.length>1?.13:0;
       if(spread){
@@ -342,14 +365,16 @@ export class Scene {
       cat.root.visible=(!escape&&alive)||!!event&&(event.kind==="escape"||event.kind.includes("eliminated"));
       cat.body.visible=!(i===observer&&mode==="first");
       cat.marker.visible=aerial;
-      cat.radio.visible=event?.kind==="radio"&&t-event.tick<.8;
+      cat.radio.visible=(event?.kind==="radio"||event?.kind==="warning")&&t-event.tick<.8;
       cat.key.visible=a.carrier===i&&!a.open;
       const stride=blend*Math.PI*3+(move?0:animate*2);
-      cat.legs.forEach((leg,j)=>{leg.rotation.x=move?Math.sin(stride+j*Math.PI*.9)*.46:0;});
+      const activeMotion=move||!!climb;
+      cat.legs.forEach((leg,j)=>{leg.rotation.x=activeMotion?Math.sin(stride+j*Math.PI*.9)*.46:0;});
       cat.tail.rotation.y=Math.sin(animate*4+i)*.28;
       cat.head.rotation.y=move?0:Math.sin(animate*1.25+i)*.19;
       cat.body.position.y=move?Math.abs(Math.sin(stride))*.035:Math.sin(animate*3+i)*.008;
       cat.body.rotation.z=!alive?1.36:(event?.kind==="hit"||event?.kind==="patrol_hit")?Math.sin((t-event.tick)*10)*.26:0;
+      cat.body.rotation.x=event?.kind==="hold"?.3: event?.kind==="sprint"?.18:0;
       cat.body.scale.setScalar(escape?clamp(1-(t-(event?.tick??t))*1.1,0,1):1);
     }
     for(const {root} of this.creatures.values())root.visible=false;
@@ -369,6 +394,7 @@ export class Scene {
       const arrival=this.spawnMarks.findLast(e=>e.creature===entry.id&&e.tick<=t);
       beast.root.scale.setScalar(arrival?.tick===undefined?1:lerp(.60,1,clamp((t-arrival.tick)*1.6,0,1)));
       beast.eyes.emissiveIntensity=entry.state==="chase"||entry.state==="detect"?2.75:.95;
+      if(a.held?.[entry.id])beast.eyes.emissiveIntensity=.35;
       beast.legs.forEach((leg,i)=>{leg.rotation.x=move?Math.sin(blend*12+i*1.9)*.37:Math.sin(animate*2+i)*.045;});
     }
     const nightFactor=a.night?1:0;
@@ -386,7 +412,7 @@ export class Scene {
       this.camp.lamp.intensity=this.quality==="low"?0:lerp(.6,3.8,night);
     }
     const focus=mode==="director"?this.cuts.findLast(e=>e.tick<=t+.5&&t-e.tick<7):null;
-    const directedRunner=focus?.kind==="detect"||focus?.kind==="patrol_hit";
+    const directedRunner=["detect","patrol_hit","hold"].includes(focus?.kind);
     const focusedBeast=directedRunner?this.creatures.get(focus.creature??focus.patrol)?.root:null;
     const target=directedRunner?null:focus?.closed??focus?.cell;
     this.trace.visible=(mode==="admin"||mode==="director")&&!!recent&&t-recent.tick<=3.3;
@@ -397,9 +423,11 @@ export class Scene {
     }
     if(mode==="glade"||focus?.kind==="gates_closed"){
       const side=r.layout?.glade??1;
-      const position=new T.Vector3(side*.87,.83,side*.81);
+      const crewShot=r.schema===5&&t<4;
+      const position=crewShot?new T.Vector3(side*.95,3.65,side*1.25):new T.Vector3(side*.87,.83,side*.81);
       this.camera.position.lerp(position,change||seek?1:1-Math.exp(-delta*8));
-      this.camera.lookAt(-.2,.9,-side-.32);
+      if(crewShot)this.camera.lookAt(0,.02,0);
+      else this.camera.lookAt(-.2,.9,-side-.32);
     }else if(focusedBeast?.visible){
       const cat=this.runners[focus.runner].root.position;
       const foe=focusedBeast.position;
@@ -431,7 +459,16 @@ export class Scene {
       this.look=(this.look??look.clone()).lerp(look,smoothing);
       this.camera.lookAt(this.look);
     }else if(mode==="aerial")this.orbit.update(delta);
-    this.renderer.render(this.world,mode==="admin"?this.ortho:this.camera);
+    this.activeCamera=mode==="admin"?this.ortho:this.camera;
+    this.renderer.render(this.world,this.activeCamera);
+  }
+
+  speechAnchor(i){
+    const cat=this.runners[i];
+    if(!cat?.root.visible||!this.activeCamera)return null;
+    const v=cat.root.position.clone().add(new T.Vector3(0,.73,0)).project(this.activeCamera);
+    if(v.z<-1||v.z>1||Math.abs(v.x)>1.06||Math.abs(v.y)>1.06)return null;
+    return {x:(1+v.x)*50,y:(1-v.y)*50};
   }
 
   dispose(){

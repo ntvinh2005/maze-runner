@@ -81,6 +81,48 @@ def index_v4():
                 legacy=index_artifacts()["replays"],matches=True)
 
 
+def index_v5():
+    from .v5_agents import CHECKPOINT, DETECTOR, SABOTAGE
+    from .v5_match import RUNNERS, SABOTEURS
+    return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
+                                 for p in (ROOT/"artifacts/v5/recordings").glob("*.json")),
+                runners={k:v for k,v in RUNNERS.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()},
+                saboteurs={k:v for k,v in SABOTEURS.items() if k!="learned" or (ROOT/SABOTAGE).is_file()},
+                learned_detector=(ROOT/DETECTOR).is_file(),matches=True)
+
+
+def browser_v5(data):
+    from dataclasses import replace
+    from .admin31 import read_model
+    from .v5_agents import CHECKPOINT, DETECTOR, SABOTAGE, load5
+    from .v5_match import V31_CHECKPOINT, play, setup
+    index = index_v5()
+    mode, size, seed = data.get("mode"), data.get("size"), data.get("seed")
+    runner, admin, saboteur = data.get("runner"),data.get("admin"),data.get("saboteur","scripted")
+    population,difficulty = data.get("population"),data.get("difficulty")
+    if (mode not in ("classic","specialized","hidden") or type(size) is not int or size not in (13,17,25,31)
+        or type(population) is not int or population not in (4,5)
+        or type(seed) is not int or not 0<=seed<=2147483647
+        or type(runner) is not str or runner not in index["runners"]
+        or type(admin) is not str or admin not in index_v4()["admins"]
+        or type(saboteur) is not str or saboteur not in index["saboteurs"]
+        or difficulty not in ("calm","standard","hunt")
+        or data.get("schedule","standard") not in ("standard","long")
+        or any(type(data.get(key)) is not bool for key in ("gates","food","communication","capabilities"))):
+        raise ValueError("Invalid V5 matchup. Choose an available checkpoint and a compatible population.")
+    rules = setup(size,mode,population,difficulty,gates=data["gates"],food=data["food"],
+                  communication=data["communication"],capabilities=data["capabilities"])
+    if data.get("schedule")=="long":
+        rules = replace(rules,ticks=84,daylight=60)
+    return play(rules,seed,runner,admin,saboteur,
+                "learned" if index["learned_detector"] else "heuristic",
+                model=load5(ROOT/CHECKPOINT) if runner=="learned" else None,
+                sab_model=load5(ROOT/SABOTAGE) if mode=="hidden" and saboteur=="learned" else None,
+                detector=load5(ROOT/DETECTOR,detector=True) if index["learned_detector"] else None,
+                admin_model=read_model(ROOT/V31_CHECKPOINT) if admin=="transferred" else None,
+                record=True)[1]
+
+
 class Handler(SimpleHTTPRequestHandler):
     match_slot = BoundedSemaphore(1)
 
@@ -99,6 +141,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json(index_artifacts())
         elif path=="/api/v4":
             self.send_json(index_v4())
+        elif path=="/api/v5":
+            self.send_json(index_v5())
         elif path=="/":
             self.path = "/workbench/index.html"
             super().do_GET()
@@ -106,7 +150,8 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if urlsplit(self.path).path!="/api/v4/matches":
+        path = urlsplit(self.path).path
+        if path not in ("/api/v4/matches","/api/v5/matches"):
             self.send_json({"error":"Unknown endpoint"},404)
             return
         host = self.headers.get("Host","")
@@ -128,6 +173,9 @@ class Handler(SimpleHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             if not isinstance(data,dict):
                 raise ValueError("Expected a match configuration")
+            if path=="/api/v5/matches":
+                self.send_json(browser_v5(data),201)
+                return
             size,seed = data.get("size"),data.get("seed")
             runner,admin = data.get("runner"),data.get("admin")
             difficulty = data.get("difficulty")

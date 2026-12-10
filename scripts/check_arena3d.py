@@ -64,6 +64,7 @@ def main():
         page.locator("#restart").click()
         expect(page.locator("#tick")).to_contain_text("0 /")
         page.locator("#setup").click()
+        page.locator("#mode").select_option("v4")
         page.locator("[name=size]").select_option("17")
         page.locator("[name=difficulty]").select_option("calm")
         page.locator("[name=runner]").select_option("teacher")

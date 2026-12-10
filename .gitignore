@@ -10,6 +10,11 @@ artifacts/production/
 artifacts/**/*.pt
 !artifacts/v4-training/runner/best.pt
 !artifacts/v4-training/survival/best.pt
+!artifacts/v5-training/team/best.pt
+!artifacts/v5-training/team/last.pt
+!artifacts/v5-training/continuation/last.pt
+!artifacts/v5-training/saboteur/best.pt
+!artifacts/v5-training/detector/best.pt
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
@@ -17,5 +22,6 @@ artifacts/**/*.png
 !artifacts/v3/cinema.png
 !artifacts/v31/route-blocked.png
 !artifacts/v4/screens/*.png
+!artifacts/v5/screens/*.png
 artifacts/video/
 

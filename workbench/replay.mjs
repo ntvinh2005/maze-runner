@@ -1,5 +1,5 @@
-export const COLORS = ["#e2bb67","#89c6c0","#e79780","#b8a3dd"];
-export const NAMES = ["Mica","Fen","Ember","Nettle"];
+export const COLORS = ["#e2bb67","#89c6c0","#e79780","#b8a3dd","#b8c58a"];
+export const NAMES = ["Mica","Fen","Ember","Nettle","Sable"];
 export const MOVES = ["Stay","North","South","East","West"];
 export const important = ["artifact","puzzle","night","dawn","shift","patrol_hit","runner_eliminated","escape","team_escape","team_defeat","timeout"];
 

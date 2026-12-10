@@ -24,3 +24,16 @@ dialog{width:min(560px,calc(100% - 26px));color:var(--ink);background:#1c281f;bo
 .sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:minmax(420px,62dvh) auto auto}.journal{grid-row:3;grid-column:1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}.events{grid-column:1/-1;max-height:340px}.top{height:59px}.top nav{gap:10px}.top nav a{font-size:10px}.coordinates{top:52px}.telemetry{font-size:10px}}
 @media(max-width:440px){.top nav a{display:none}.camera-tools{right:9px;top:8px}.coordinates{left:12px}.insights{left:10px;bottom:36px;min-width:190px}.transport{padding:8px;gap:4px}.transport button{min-width:31px;padding:7px}.progress{gap:4px;margin:0 3px}.fields{grid-template-columns:1fr}.telemetry{left:10px}}
+#speech-bubbles{position:absolute;inset:0;pointer-events:none;z-index:3}
+.speech-bubble{position:absolute;transform:translate(-50%,calc(-100% - 9px));width:max-content;max-width:190px;border:1px solid var(--speaker);border-radius:8px;padding:7px 10px;background:#151e18f7;box-shadow:0 3px 16px #10140e8f;color:#fff3dc;display:grid;gap:2px;font-size:13px;line-height:1.25}
+.speech-bubble:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-6px;width:8px;height:8px;background:#151e18;border-right:1px solid var(--speaker);border-bottom:1px solid var(--speaker);transform:rotate(45deg)}
+.speech-bubble strong{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.crew button small{display:block;color:var(--quiet);font-size:10px;padding-left:15px;text-transform:capitalize}
+.conversation,.verdict{border-top:1px solid var(--line);padding:10px 17px;font-size:12px;grid-column:1/-1}
+.conversation summary{cursor:pointer;color:var(--gold);font-weight:600}
+.conversation .check{display:flex;align-items:center;color:var(--dim);gap:4px;margin:7px 0}
+.conversation ol{list-style:none;padding:0;margin:0;max-height:160px;overflow:auto}
+.conversation li button{width:100%;padding:6px;margin-bottom:3px;text-align:left;border-color:#3b493b}
+.conversation li small,.verdict small{display:block;color:var(--dim);margin-top:3px;font-size:10px}
+.verdict strong{color:var(--gold);font:18px Georgia,serif}.verdict p{margin-top:5px}
+dialog{max-height:calc(100dvh - 36px);overflow:auto}

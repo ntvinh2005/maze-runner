@@ -23,6 +23,7 @@ ADMINS = {"static":"Static", "random":"Random legal · scripted", "delay":"Route
 def admin_features(world,legal):
     """Adapt familiar route features, leaving removed pressure-plate features zero."""
     n = world.rules.size
+    population = len(world.positions)
     board = world.board
     features = np.zeros((len(legal),41),np.float32)
     active = [p for i,p in enumerate(world.positions) if world.active(i)]
@@ -30,8 +31,8 @@ def admin_features(world,legal):
     sites = (primary,world.layout.exit,(n//2,n//2))
     before = [flood(board,p) for p in sites]
     features[:,4:10] = (world.tick/world.rules.horizon,world.budget/max(1,world.rules.budget),
-                        0,float(world.key is not None)/2,sum(world.escaped)/4,1)
-    features[:,11:16] = (world.night,world.phase/world.rules.ticks,len(active)/4,
+                        0,float(world.key is not None)/2,sum(world.escaped)/population,1)
+    features[:,11:16] = (world.night,world.phase/world.rules.ticks,len(active)/population,
                           len(world.creatures)/8,np.mean([before[0][p] for p in active])/n)
     features[:,16:18] = (max(before[1][p] for p in active)/n,np.mean([before[2][p] for p in active])/n)
     for i,(a,b) in enumerate(legal[1:],1):
@@ -48,7 +49,7 @@ def admin_features(world,legal):
         ds = min(manhattan(q,b) for q in active)
         od = min(manhattan(q,a) for q in active)
         features[i,31:36] = (np.mean(delta[0]>0),np.mean(delta[0]<0),ds/n,od/n,
-                              sum(manhattan(q,b)==1 for q in active)/4)
+                              sum(manhattan(q,b)==1 for q in active)/population)
     return features
 
 

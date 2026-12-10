@@ -2,6 +2,16 @@
 
 A local cooperative–adversarial reinforcement-learning experiment for **vibers**. Four interchangeable Runners explore a partially observed maze. The Administrator can alter a limited number of corridors. A neutral World Engine checks every edit.
 
+## V5 · Trust No One
+
+```powershell
+python -m pip install -r requirements.txt
+npm ci
+python -m maze workbench --port 8767
+```
+
+[Open the 3D Arena](http://127.0.0.1:8767/workbench/arena3d.html) or [watch a recorded conversation](http://127.0.0.1:8767/workbench/arena3d.html?replay=conversation.json&at=15). **New match** offers V5 Classic, specialized teams, a five-inhabitant Hidden Role game, and V4 Legacy. [V5 replay index, evidence, rules and commands](docs/v5.md)
+
 ## V4 · Beyond the Walls
 
 Run the simulator-backed **3D Arena** from this branch:

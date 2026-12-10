@@ -64,13 +64,13 @@ class World4:
         self.gate_edges = gate_edges(self.layout)
         self.protected = {self.layout.key,self.layout.exit,*self.layout.starts,
                           *(p for edge in self.layout.gates for p in edge)}
-        self.positions = list(self.layout.starts)
+        self.positions = self.start_positions()
         self.key = self.layout.key
         self.carrier = None
         self.opened = False
-        self.escaped = [False]*4
-        self.health = [rules.health]*4
-        self.stagger = [0]*4
+        self.escaped = [False]*len(self.positions)
+        self.health = [rules.health]*len(self.positions)
+        self.stagger = [0]*len(self.positions)
         self.tick = 0
         self.budget = rules.budget
         self.done = False
@@ -83,6 +83,9 @@ class World4:
         self.discovered = [set() for _ in self.positions]
         self.spawn(rules.day_creatures,False)
         self.initial = self.snapshot()
+
+    def start_positions(self):
+        return list(self.layout.starts)
 
     @property
     def phase(self):
@@ -146,6 +149,8 @@ class World4:
 
     def hunt(self):
         for beast in self.creatures:
+            if not self.creature_free(beast):
+                continue
             detectable = [(manhattan(beast.pos,p),i) for i,p in enumerate(self.positions)
                           if self.active(i) and not self.home(p)
                           and self.vision(beast.pos,p,self.rules.sensing)]
@@ -172,19 +177,26 @@ class World4:
                     beast.pos = min(legal,key=lambda q:ds.get(q,self.rules.size**2))
                 elif legal:
                     beast.pos = legal[int(self.rng.integers(len(legal)))]
-            for i,p in enumerate(self.positions):
-                if self.active(i) and p==beast.pos and not self.stagger[i]:
-                    self.health[i] -= 1
-                    self.stagger[i] = 4 if self.hungry else 3
-                    self.event("hit",runner=i,creature=beast.id,cell=p)
-                    if not self.active(i):
-                        if self.carrier==i and not self.opened:
-                            self.carrier,self.key = None,p
-                            self.event("key_drop",runner=i,cell=p)
-                        self.event("eliminated",runner=i,cell=p)
+            for i in range(len(self.positions)):
+                self.contact(i,beast)
+
+    def creature_free(self,beast):
+        return True
+
+    def contact(self,i,beast):
+        p = self.positions[i]
+        if self.active(i) and p==beast.pos and not self.stagger[i]:
+            self.health[i] -= 1
+            self.stagger[i] = 4 if self.hungry else 3
+            self.event("hit",runner=i,creature=beast.id,cell=p)
+            if not self.active(i):
+                if self.carrier==i and not self.opened:
+                    self.carrier,self.key = None,p
+                    self.event("key_drop",runner=i,cell=p)
+                self.event("eliminated",runner=i,cell=p)
 
     def time_witness(self,board):
-        active = [i for i in range(4) if self.active(i)]
+        active = [i for i in range(len(self.positions)) if self.active(i)]
         if not active:
             return math.inf
         finish = [earliest(board,self.positions[i],self.tick,self.rules,self.gate_edges,
@@ -226,7 +238,7 @@ class World4:
             a,b = pairs[index]
             changed = self.board.copy()
             changed[a],changed[b] = 1,0
-            if len(flood(changed,self.positions[next(i for i in range(4) if self.active(i))]))!=int(changed.sum()):
+            if len(flood(changed,self.positions[next(i for i in range(len(self.positions)) if self.active(i))]))!=int(changed.sum()):
                 continue
             limit = self.rules.horizon if base<=self.rules.horizon else base
             if self.time_witness(changed)<=limit:
@@ -245,20 +257,20 @@ class World4:
         self.budget -= 1
         self.event("shift",opened=a,closed=b,cost=self.rules.edit_cost)
 
-    def view(self,i):
+    def view(self,i,radius=3,sight=6):
         """Spawn-relative input is derived by controllers from odometry and this local crop."""
         p = self.positions[i]
         tiles = {}
-        for dy,dx in product(range(-3,4),repeat=2):
+        for dy,dx in product(range(-radius,radius+1),repeat=2):
             q = p[0]+dy,p[1]+dx
             if not 0<=q[0]<self.rules.size or not 0<=q[1]<self.rules.size:
                 continue
             feature = "glade" if self.home(q) else ""
             # Geometry is a radius-three proximity scan. Entities require an open sightline.
-            if q in (self.key,self.layout.exit) and self.vision(p,q,6):
+            if q in (self.key,self.layout.exit) and self.vision(p,q,sight):
                 feature = "key" if q==self.key else "exit"
             tiles[dy,dx] = (not floor(self.board,q),feature)
-        visible = lambda q:self.vision(p,q,6)
+        visible = lambda q:self.vision(p,q,sight)
         offset = lambda q:(q[0]-p[0],q[1]-p[1])
         return dict(tiles=tiles, threats=[offset(b.pos) for b in self.creatures if visible(b.pos)],
                     team=[(j,offset(q),self.carrier==j) for j,q in enumerate(self.positions)
@@ -334,7 +346,7 @@ class World4:
                 if self.rules.food:
                     box = self.tick//self.rules.ticks%2==0
                     self.food = min(12,self.food+2+3*box)
-                    demand = sum(self.active(i) for i in range(4))
+                    demand = sum(self.active(i) for i in range(len(self.positions)))
                     self.hungry = self.food<demand
                     self.food = max(0,self.food-demand)
                     self.event("supply",food=self.food,box=box,shortage=self.hungry)
@@ -345,7 +357,7 @@ class World4:
         if all(self.escaped):
             self.event("team_escape",cell=self.layout.exit)
             self.done = True
-        elif self.tick>=self.rules.horizon or not any(self.active(i) for i in range(4)):
+        elif self.tick>=self.rules.horizon or not any(self.active(i) for i in range(len(self.positions))):
             self.event("timeout" if self.tick>=self.rules.horizon else "team_defeat")
             self.done = True
 
