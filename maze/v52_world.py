@@ -52,6 +52,7 @@ class Rules52(Rules5):
     normalize_passive: bool = False
     recovery_actions: bool = False
     track_needs: bool = False
+    access_keys: int = 1
     night_sensing: int = 6
     night_search: int = 11
     night_chase: int = 2
@@ -65,7 +66,8 @@ class Rules52(Rules5):
                 not 0<self.meal<=100 or not 0<=self.initial_satiety<=100 or not 0<=self.initial_energy<=100 or
                 min(self.awake_hunger,self.sleep_hunger,self.awake_energy,self.movement_energy,
                     self.movement_hunger,self.farming_energy,self.climbing_energy,self.holding_energy)<0
-                or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in ("legacy","balanced")):
+                or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in ("legacy","balanced")
+                or self.access_keys not in (1,2)):
             raise ValueError("Invalid survival economy or night pursuit rules")
 
     @property
@@ -171,7 +173,7 @@ class World52(World5):
             return base
         p=self.positions[i]
         if not self.rules.needs:
-            if self.rules.explicit_unlock and not self.opened and self.carrier==i and p==self.layout.exit:
+            if self.rules.explicit_unlock and not self.opened and self.has_key(i) and p==self.layout.exit:
                 return [*base,("unlock_exit",None)]
             return base
         if self.exhausted[i] or self.starved[i] or self.activity[i]!="awake":
@@ -204,7 +206,7 @@ class World52(World5):
                     choices.append(("tend",j))
                 elif c.status=="ready":
                     choices.append(("harvest",j))
-        if (self.rules.explicit_unlock and not self.opened and self.carrier==i and p==self.layout.exit):
+        if (self.rules.explicit_unlock and not self.opened and self.has_key(i) and p==self.layout.exit):
             choices.append(("unlock_exit",None))
         return choices
 
@@ -253,10 +255,8 @@ class World52(World5):
             self.rations[i],self.rations[target]=0,1
             self.metrics["food_transfers"]+=1
             self.event("give_food",runner=i,receiver=target,cell=cell)
-        elif kind=="unlock_exit" and self.carrier==i and not self.opened and cell==self.layout.exit:
-            self.opened=True
-            self.event("exit_unlocked",runner=i,cell=cell)
-            self.dialogue.notice(i,"EXIT_UNLOCKED",cell,self.tick)
+        elif kind=="unlock_exit" and self.has_key(i) and not self.opened and cell==self.layout.exit:
+            self.unlock(i)
         elif kind in ("plant","tend","harvest"):
             self.work(i,kind,target)
 
@@ -295,6 +295,11 @@ class World52(World5):
             if self.active(i) and p==self.layout.exit and self.opened:
                 self.escaped[i]=True
                 self.event("escape",runner=i,cell=p)
+
+    def unlock(self,i):
+        self.opened=True
+        self.event("exit_unlocked",runner=i,cell=self.positions[i])
+        self.dialogue.notice(i,"EXIT_UNLOCKED",self.positions[i],self.tick)
 
     def dawn_recovery(self):
         if not self.rules.needs:

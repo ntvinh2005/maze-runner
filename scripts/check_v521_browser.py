@@ -39,6 +39,13 @@ def main():
         expect(page.locator("#escaped")).to_have_text("5 / 5")
         scene("learned-escape",0,"aerial",0)
         expect(page.locator("#policy")).to_contain_text("Legacy economy")
+        scene("warden-witnessed",232,"aerial",1)
+        expect(page.locator("#verdict")).to_be_hidden()
+        expect(page.locator("#key-label")).to_have_text("Access keys")
+        page.locator("#step").click()
+        expect(page.locator("#verdict")).to_contain_text("Exposed at T233")
+        scene("warden-backup-escape",55,"aerial",2)
+        expect(page.locator("#exit")).to_have_text("Open")
 
         for economy, expected in (("legacy",.77),("balanced",.40)):
             page.locator("#setup").click()
@@ -55,6 +62,14 @@ def main():
             rules = response.json()["rules"]
             assert rules["economy"]==economy and rules["awake_energy"]==expected
             expect(page.locator("#policy")).to_contain_text(economy.capitalize()+" economy")
+        page.locator("#setup").click()
+        page.locator("#mode").select_option("warden")
+        page.locator("#runner").select_option("teacher")
+        page.locator("#admin").select_option("static")
+        with page.expect_response(lambda r: r.url.endswith("/api/v52/matches"), timeout=30000) as pending:
+            page.locator("#start").click()
+        match = pending.value.json()
+        assert pending.value.status==201 and len(match["initial"]["access_keys"])==2
         assert not errors, errors
         browser.close()
     print("V5.2.1 WebGL, replay timeline and both simulator economy presets passed")

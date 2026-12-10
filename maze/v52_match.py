@@ -9,6 +9,7 @@ from .v5_agents import DETECTOR,load5
 from .v5_world import Action,CHARACTERS,COLORS
 from .v52_agents import CHECKPOINT,WARDEN,Mind52,load52
 from .v52_world import Rules52,World52
+from .v522_keys import KeyCouncilWorld
 
 PRESETS=("navigation","needs","farming","light","standard","strong-night","integrated")
 ECONOMIES={"balanced":"Balanced · V5.2.1","legacy":"Legacy · V5.2"}
@@ -46,7 +47,7 @@ def setup(size=17,preset="farming",mode="specialized",population=None,*,economy=
 
 class Session52:
     def __init__(self,rules,seed):
-        self.world=World52(rules,seed)
+        self.world=(KeyCouncilWorld if rules.access_keys==2 else World52)(rules,seed)
         self.minds=[Mind52() for _ in self.world.positions]
         self.rng=[np.random.default_rng([seed,i,501]) for i in range(rules.population)]
         self.vote_rng=[np.random.default_rng([seed,i,502]) for i in range(rules.population)]

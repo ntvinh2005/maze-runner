@@ -162,14 +162,17 @@ class World5(World4):
                     cell = translate(p,delta)
                     msg = "KEY_FOUND" if kind=="key" else "EXIT_FOUND"
                     self.dialogue.notice(i,msg,cell,self.tick)
-                    if kind not in self.discovered[i]:
-                        self.discovered[i].add(kind)
-                        self.event(kind+"_discovered",runner=i,cell=cell)
+                    self.discover(i,kind,cell)
             if view["threats"]:
                 self.dialogue.notice(i,"THREAT_REPORT",translate(p,view["threats"][0]),self.tick)
             if view["held"] and not view["unlocked"]:
                 self.dialogue.notice(i,"KEY_ACQUIRED",p,self.tick)
         return views
+
+    def discover(self,i,kind,cell):
+        if kind not in self.discovered[i]:
+            self.discovered[i].add(kind)
+            self.event(kind+"_discovered",runner=i,cell=cell)
 
     @property
     def hearing(self):
@@ -188,6 +191,10 @@ class World5(World4):
             options.extend(("climb",b if p==a else a) for a,_,b in self.climbs if p in (a,b))
         near = [j for j,q in enumerate(self.positions) if j!=i and self.active(j)
                 and manhattan(p,q)<=1 and self.vision(p,q,1)]
+        return options+self.key_tools(i,near)
+
+    def key_tools(self,i,near):
+        options = []
         if self.carrier==i and not self.opened:
             options.append(("drop",None))
             options.extend(("offer",j) for j in near if not self.barred(j))
@@ -335,8 +342,7 @@ class World5(World4):
                 self.event("climb_landed",runner=i,cell=climb[1])
                 self.touch(i)
                 self.interact()
-        if self.carrier is not None and not self.opened and self.tick-self.custody_start>=self.rules.custody:
-            self.drop(self.carrier,"custody expired")
+        self.expire_custody()
         self.interact(pickup=False)
         self.phase_transition(old_night)
         self.advance_needs()
@@ -350,6 +356,10 @@ class World5(World4):
 
     def stationary_tool(self,kind):
         return kind in ("hold","climb")
+
+    def expire_custody(self):
+        if self.carrier is not None and not self.opened and self.tick-self.custody_start>=self.rules.custody:
+            self.drop(self.carrier,"custody expired")
 
     def advance_needs(self):
         pass

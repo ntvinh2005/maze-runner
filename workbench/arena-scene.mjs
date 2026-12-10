@@ -94,7 +94,7 @@ export class Scene {
     this.creatures=new Map();
     this.shifts=replay.events.filter(e=>e.kind==="shift");
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
-    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold"].includes(e.kind));
+    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold","key_refused","key_flagged"].includes(e.kind));
     this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio","sprint","hold","warning"].includes(e.kind));
     this.activities=replay.events.filter(e=>["plant","tend","harvest","eat","give_food","pack"].includes(e.kind));
     this.climbs=replay.events.filter(e=>e.kind==="climb");
@@ -105,7 +105,7 @@ export class Scene {
     if(replay.schema===52)for(const cat of this.runners){
       cat.ration=mesh(unit,mat("#d7b27a"),cat.body,.125,.23,-.04,.15,.13,.15,false);
     }
-    this.key=keyDevice(this.world);
+    this.keys=(replay.initial.access_keys??[null]).map(()=>keyDevice(this.world));
     this.frameBoard=null;this.lastMode=null;this.lastTick=null;
     this.size=new ResizeObserver(()=>this.resize());this.size.observe(container);
     this.resize();
@@ -335,8 +335,12 @@ export class Scene {
       this.exitLight?.emissive.set(a.open?"#89bca0":"#ad774b");
     }
     for(const [p,marker] of Object.entries(this.legacy))marker.visible=!!a.artifacts?.some(q=>cellId(q)===p);
-    this.key.visible=!!a.key;
-    if(a.key)this.key.position.copy(point(a.key,this.center));
+    const accessKeys=a.access_keys??[{cell:a.key,carrier:a.carrier}];
+    this.keys.forEach((marker,i)=>{
+      const cell=accessKeys[i]?.cell;
+      marker.visible=!!cell&&(!a.access_keys||!a.open);
+      if(cell)marker.position.copy(point(cell,this.center));
+    });
     const animate=time/1000;
     this.plots?.forEach((leaves,i)=>{
       const crop=a.crops[i], fraction=clamp(crop.age/r.rules.growth,.12,1);
@@ -380,7 +384,7 @@ export class Scene {
       cat.body.visible=!(i===observer&&mode==="first");
       cat.marker.visible=aerial;
       cat.radio.visible=(event?.kind==="radio"||event?.kind==="warning")&&t-event.tick<.8;
-      cat.key.visible=a.carrier===i&&!a.open;
+      cat.key.visible=accessKeys.some(key=>key.carrier===i)&&!a.open;
       const stride=blend*Math.PI*3+(move?0:animate*2);
       const activeMotion=move||!!climb;
       cat.legs.forEach((leg,j)=>{leg.rotation.x=activeMotion?Math.sin(stride+j*Math.PI*.9)*.46:0;});

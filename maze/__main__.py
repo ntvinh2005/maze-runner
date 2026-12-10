@@ -126,7 +126,8 @@ def browser_v52(data):
     if runner=="rebalanced" and economy!="balanced":
         raise ValueError("The V5.2.1 checkpoint uses the Balanced economy")
     rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
-                capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"))
+                capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
+                access_keys=2 if mode=="hidden" else 1)
     if runner=="rebalanced":
         return play(rules,seed,"learned",admin,warden,record=True,model=load52(ROOT/REBALANCED_CHECKPOINT),
                     control_label=index["runners"][runner],

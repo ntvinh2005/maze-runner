@@ -12,6 +12,7 @@ from .v4_world import manhattan
 from .v5_agents import CHECKPOINT as V5_CHECKPOINT, EXTRA, OPTION, Mind5, Policy5, encode_options, load5, select
 from .v5_world import Action
 from .v52_world import FOOD_WORDS, SURVIVAL_TOOLS
+from .v522_keys import KEY_REPORTS, KEY_TOOLS
 
 GOALS = ("eat","rest","sleep","collect_food","plant","tend","harvest","deliver_food")
 CHECKPOINT = Path("artifacts/v52-training/travel/best.pt")
@@ -129,8 +130,8 @@ class Mind52(Mind5):
         return np.concatenate((rows,addon),axis=-1),state,np.r_[extra,np.asarray(stats,np.float32)]
 
     def encode52(self,messages,tools,v,goal):
-        base_messages=[m for m in messages if m.kind not in FOOD_WORDS]
-        base_tools=[t for t in tools if t[0] not in SURVIVAL_TOOLS]
+        base_messages=[m for m in messages if m.kind not in FOOD_WORDS and m.kind not in KEY_REPORTS]
+        base_tools=[t for t in tools if t[0] not in SURVIVAL_TOOLS and t[0] not in KEY_TOOLS]
         base,_=encode_options(base_messages,base_tools,v,self.position)
         rows=np.zeros((len(messages)+len(tools),OWIDTH),np.float32)
         offset=OPTION
@@ -139,6 +140,8 @@ class Mind52(Mind5):
         for i,m in enumerate(messages):
             if m.kind in FOOD_WORDS:
                 rows[i,offset+list(FOOD_WORDS).index(m.kind)]=1.
+            elif m.kind in KEY_REPORTS:
+                rows[i,-4]=1.
             else:
                 rows[i,:OPTION]=base[j]
                 j+=1
@@ -146,14 +149,16 @@ class Mind52(Mind5):
                 rows[i,-8:-6]=[(m.cell[0]-p[0])/10,(m.cell[1]-p[1])/10]
         for i,(kind,target) in enumerate(tools,len(messages)):
             n=v["needs"]
-            if kind in SURVIVAL_TOOLS:
+            if kind in KEY_TOOLS:
+                rows[i,-6]=(1+KEY_TOOLS.index(kind))/3
+            elif kind in SURVIVAL_TOOLS:
                 rows[i,offset+len(FOOD_WORDS)+SURVIVAL_TOOLS.index(kind)]=1.
             else:
                 rows[i,:OPTION]=base[j]
                 j+=1
             if kind in ("climb",) and target is not None:
                 rows[i,-8:-6]=[(target[0]-p[0])/10,(target[1]-p[1])/10]
-            if kind in ("give_food","offer","accept"):
+            if kind in ("give_food","offer","accept",*KEY_TOOLS):
                 peer=next((q for a,q,_ in v["team"] if a==target),None)
                 if peer is not None:
                     rows[i,-8:-6]=np.array(peer)/10
@@ -187,6 +192,8 @@ class Mind52(Mind5):
                 risk[cell]=max(.13,risk.get(cell,0))
         self.context=(v["night"],)
         goals=self.resource_goals(v,risk,self.goals5(v,risk))
+        if "key_sight" in v and v["held"]:
+            goals=[g for g in goals if g.kind!="key"]
         n=v["needs"]
         recovery=n and n["recovery_actions"]
         if recovery and (n["exhausted"] or n["starved"]):
@@ -245,9 +252,14 @@ class Mind52(Mind5):
             if belief[j]>=.55:
                 vote=ids[j]
         elif ids and detection=="heuristic":
-            j=int(vv[:,0].argmax())
-            if vv[j,0]>=.83 and vv[j,1] and vv[j,5]>=.52:
-                vote=ids[j]
+            direct=[i for i in v.get("key_witnesses",()) if i in ids]
+            reports=[e["subject"] for e in v["social"] if e["type"] in KEY_REPORTS and e.get("subject") in ids]
+            if direct or reports:
+                vote=(direct or reports)[-1]
+            else:
+                j=int(vv[:,0].argmax())
+                if vv[j,0]>=.83 and vv[j,1] and vv[j,5]>=.52:
+                    vote=ids[j]
         self.previous=g.kind
         self.goal_label=g.kind.replace("_"," ").capitalize()
         entry=(rows,state,extra,opts,len(messages),reference,voice,tool,
@@ -320,6 +332,7 @@ def teacher_actions(messages,tools,v,g,warden,mode):
     n=v["needs"]
     scores={"KEY_FOUND":8,"EXIT_FOUND":7,"THREAT_REPORT":10,"FOOD_REQUEST":12,"FOOD_LOW":5,
             "OFFER_FOOD":6,"CROPS_READY":6,"EXHAUSTED":9,"RETREAT_SUGGESTION":8,"ACKNOWLEDGE":4}
+    scores.update({kind:17 for kind in KEY_REPORTS})
     voice=max(range(len(messages)),key=lambda i:scores.get(messages[i].kind,0)+4*(messages[i].reply is not None)) if v["team"] else 0
     options=goal_tools(g.kind) if not g.route else ()
     ranked=[]
@@ -331,6 +344,12 @@ def teacher_actions(messages,tools,v,g,warden,mode):
             value=25
         if kind=="unlock_exit" and warden and mode!="mimic":
             value=-8
+        if kind=="handover_key" and (not warden or mode=="mimic"):
+            value=23 if v["left"]>6 and not v["threats"] else -3
+        if kind=="refuse_key" and warden and mode=="scripted":
+            value=23
+        if kind=="request_key" and not warden and not v["threats"]:
+            value=12 if v["tick"]%8==0 else -3
         if n is not None:
             if kind=="wake":
                 value=16 if n["energy"]>=91 or n["satiety"]<43 and n["energy"]>=20 else -6

@@ -42,9 +42,10 @@ class Proposal:
     reply: int | None = None
     origin: int | None = None
     relay: bool = False
+    subject: int | None = None
 
     def key(self):
-        return self.kind,self.cell,self.recipient,self.reply
+        return self.kind,self.cell,self.recipient,self.reply,self.subject
 
 
 class Dialogue:
@@ -71,7 +72,7 @@ class Dialogue:
         direct = {}
         for kind,(cell,tick) in sorted(self.facts[i].items()):
             if now-tick<=TTL[kind] and (kind!="KEY_FOUND" or world.key is not None) and (
-                    kind!="KEY_ACQUIRED" or world.carrier==i):
+                    kind!="KEY_ACQUIRED" or world.has_key(i)):
                 direct[kind] = Proposal(kind,cell,tick,origin=i)
         options.extend(direct.values())
         for e in reversed(inbox):
@@ -116,19 +117,24 @@ class Dialogue:
         self.last[i] = now
         self.sent[i] = {k:v for k,v in self.sent[i].items() if now-v<=20}
         self.sent[i][p.key()] = now
-        text = PHRASES[p.kind][(world.seed+ident*13+i)%2]
-        if p.relay:
-            text = {"EXIT_FOUND":"I heard there's a door nearby.",
-                    "KEY_FOUND":"I heard where the key was.", "THREAT_REPORT":"Someone reported a creature."}[p.kind]
+        text = self.phrase(world,i,p,ident)
         data = dict(id=ident,runner=i,type=p.kind,cell=p.cell,origin=origin,observed=seen,
                     sent=now,recipient=p.recipient,reply=p.reply,relay=p.relay,text=text,
                     confidence="uncertain" if p.kind=="DANGER_SUSPECTED" else "relayed" if p.relay else
                     "observed" if p.kind in FACTS else "intent")
+        if p.subject is not None:
+            data["subject"]=p.subject
         world.event("speech",**data)
         possible = self.reach(world,world.positions[i],world.rules.speech_range)
         receivers = [j for j,pos in enumerate(world.positions) if j!=i and world.active(j) and pos in possible
                      and (p.recipient is None or p.recipient==j)]
         self.queue.append((now+world.rules.delivery_delay,data,receivers))
+
+    def phrase(self,world,i,p,ident):
+        if p.relay:
+            return {"EXIT_FOUND":"I heard there's a door nearby.",
+                    "KEY_FOUND":"I heard where the key was.", "THREAT_REPORT":"Someone reported a creature."}[p.kind]
+        return PHRASES[p.kind][(world.seed+ident*13+i)%2]
 
     @staticmethod
     def reach(world,start,limit):

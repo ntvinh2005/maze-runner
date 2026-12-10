@@ -224,6 +224,7 @@ def main():
         cmd.add_argument("--communication-off",action="store_true")
         cmd.add_argument("--no-farming",action="store_true")
         cmd.add_argument("--automatic-exit",action="store_true")
+        cmd.add_argument("--single-key",action="store_true",help="Use historical key rules in Hidden Warden")
         cmd.add_argument("--homogeneous",action="store_true")
         cmd.add_argument("--out",type=Path,required=True)
     args=p.parse_args()
@@ -236,6 +237,7 @@ def main():
         return
     rules=setup(args.size,args.preset,args.mode,args.population,economy=args.economy,communication=not args.communication_off,
                 capabilities=not args.homogeneous,
+                access_keys=2 if args.mode=="hidden" and not args.single_key else 1,
                 explicit_unlock=not args.automatic_exit and args.preset!="navigation",
                 farming=not args.no_farming and args.preset not in ("needs","navigation"))
     model=load52(args.checkpoint) if args.runner=="learned" else None

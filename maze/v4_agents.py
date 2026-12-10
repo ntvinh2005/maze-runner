@@ -43,7 +43,7 @@ class Mind4(StrategicMind):
             former = self.cells.get(p)
             if not feature and former and former.feature in ("glade","exit","key"):
                 feature = former.feature
-                if feature=="key" and view["acquired"]:
+                if feature=="key" and (view["acquired"] or relative in view.get("key_sight",())):
                     feature = ""
             self.cells[p] = Cell(wall,feature,view["tick"])
         self.threats = {p:t for p,t in self.threats.items() if view["tick"]-t<=6}
@@ -51,6 +51,10 @@ class Mind4(StrategicMind):
         self.reports.update(((r.sender,r.kind), (translate(self.position,r.cell),r.tick)) for r in view["reports"])
         self.reports = {key:value for key,value in self.reports.items()
                         if view["tick"]-value[1]<=(60 if key[1] in ("key","exit") else 12)}
+        if "key_sight" in view:
+            checked={translate(self.position,d) for d in view["key_sight"] if view["tiles"][d][1]!="key"}
+            self.reports={key:value for key,value in self.reports.items()
+                          if key[1]!="key" or value[0] not in checked}
         # A reconfiguration window may have occurred. No changed cell is revealed.
         if self.context and self.context[0]!=view["night"] and view["night"]:
             self.stale_since = view["tick"]

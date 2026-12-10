@@ -194,10 +194,22 @@ class World4:
             self.stagger[i] = 4 if self.hungry else 3
             self.event("hit",runner=i,creature=beast.id,cell=p)
             if not self.active(i):
-                if self.carrier==i and not self.opened:
-                    self.carrier,self.key = None,p
-                    self.event("key_drop",runner=i,cell=p)
+                self.drop_on_elimination(i)
                 self.event("eliminated",runner=i,cell=p)
+
+    def ground_keys(self):
+        return () if self.key is None else (self.key,)
+
+    def has_key(self,i):
+        return self.carrier==i
+
+    def all_keys_held(self):
+        return self.carrier is not None
+
+    def drop_on_elimination(self,i):
+        if self.has_key(i) and not self.opened:
+            self.carrier,self.key = None,self.positions[i]
+            self.event("key_drop",runner=i,cell=self.key)
 
     def time_witness(self,board):
         active = [i for i in range(len(self.positions)) if self.active(i)]
@@ -207,18 +219,17 @@ class World4:
                            self.layout.exit)[0].get(self.layout.exit,math.inf) for i in active]
         if self.opened:
             return max(finish)
-        providers = [self.carrier] if self.carrier is not None else active
         times = []
-        for i in providers:
-            if i not in active:
+        grounded = self.ground_keys()
+        for i,escape_time in zip(active,finish):
+            if self.has_key(i):
+                times.append(escape_time)
                 continue
-            if self.carrier is not None:
-                times.append(finish[active.index(i)])
-            else:
+            for key in grounded:
                 arrival = earliest(board,self.positions[i],self.tick,self.rules,self.gate_edges,
-                                   self.key)[0].get(self.key)
+                                   key)[0].get(key)
                 if arrival is not None:
-                    times.append(earliest(board,self.key,arrival,self.rules,self.gate_edges,
+                    times.append(earliest(board,key,arrival,self.rules,self.gate_edges,
                                           self.layout.exit)[0].get(self.layout.exit,math.inf))
         return max(max(finish),min(times,default=math.inf))
 
@@ -227,8 +238,7 @@ class World4:
             return [None]
         occupied = self.protected | {p for i,p in enumerate(self.positions) if self.active(i)}
         occupied.update(b.pos for b in self.creatures)
-        if self.key is not None:
-            occupied.add(self.key)
+        occupied.update(self.ground_keys())
         closed = [p for p in self.layout.slots if not self.board[p]]
         opened = [p for p in self.layout.slots if self.board[p] and p not in occupied]
         if not closed or not opened:
@@ -265,19 +275,20 @@ class World4:
         """Spawn-relative input is derived by controllers from odometry and this local crop."""
         p = self.positions[i]
         tiles = {}
+        keys = self.ground_keys()
         for dy,dx in product(range(-radius,radius+1),repeat=2):
             q = p[0]+dy,p[1]+dx
             if not 0<=q[0]<self.rules.size or not 0<=q[1]<self.rules.size:
                 continue
             feature = "glade" if self.home(q) else ""
             # Geometry is a radius-three proximity scan. Entities require an open sightline.
-            if q in (self.key,self.layout.exit) and self.vision(p,q,sight):
-                feature = "key" if q==self.key else "exit"
+            if (q in keys or q==self.layout.exit) and self.vision(p,q,sight):
+                feature = "key" if q in keys else "exit"
             tiles[dy,dx] = (not floor(self.board,q),feature)
         visible = lambda q:self.vision(p,q,sight)
         offset = lambda q:(q[0]-p[0],q[1]-p[1])
         return dict(tiles=tiles, threats=[offset(b.pos) for b in self.creatures if visible(b.pos)],
-                    team=[(j,offset(q),self.carrier==j) for j,q in enumerate(self.positions)
+                    team=[(j,offset(q),self.has_key(j)) for j,q in enumerate(self.positions)
                           if j!=i and self.active(j) and visible(q)],
                     reports=list(self.inboxes[i]),
                     gates=[(offset(a),offset(b)) for a,b in self.layout.gates
@@ -285,7 +296,7 @@ class World4:
                     anchor=p, tick=self.tick, night=self.night, closed=self.night and self.rules.gates,
                     left=(self.rules.ticks if self.night else self.rules.daylight)-self.phase,
                     remaining=self.rules.horizon-self.tick, health=self.health[i], stagger=self.stagger[i],
-                    held=self.carrier==i, acquired=self.carrier is not None, unlocked=self.opened,
+                    held=self.has_key(i), acquired=self.all_keys_held(), unlocked=self.opened,
                     hunger=self.hungry)
 
     def step(self,moves,messages):

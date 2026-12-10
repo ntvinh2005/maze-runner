@@ -7,7 +7,8 @@ const primaryKinds=new Set(["key_discovered","key_acquired","exit_discovered","e
   "gates_closed","gates_open","detect","search","shift","hit","eliminated","patrol_hit","runner_eliminated","replan",
   "escape","team_escape","team_defeat","timeout","artifact","puzzle","night",
   "hold","climb","climb_landed","sprint","warning","key_transfer","plant","tend","harvest","crop_ready",
-  "eat","sleep","wake","rest","exhausted","starved","recovered","give_food","return_before_dusk","box_food"]);
+  "eat","sleep","wake","rest","exhausted","starved","recovered","give_food","return_before_dusk","box_food",
+  "request_key","key_refused","key_withheld","key_flagged","exposure"]);
 const survivalActions=new Set(["plant","tend","harvest","eat","sleep","wake","rest","give_food","return_before_dusk"]);
 let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number(query.get("runner"))||0,last=0,events=[];
 let reveal=query.get("reveal")==="director";
@@ -19,11 +20,12 @@ const ui=$("arena");
 function say(e){
   const name=NAMES[e.runner]??"Runner";
   switch(e.kind){
-    case "key_discovered": return name+" discovered the access key";
-    case "key_acquired": return name+" took the access key";
-    case "key_drop": return name+" dropped the key";
+    case "key_discovered": return name+" discovered "+(e.key_id===undefined?"the access key":"key "+(e.key_id+1));
+    case "key_acquired": return name+" took "+(e.key_id===undefined?"the access key":"key "+(e.key_id+1));
+    case "key_drop": return name+" dropped "+(e.key_id===undefined?"the key":"key "+(e.key_id+1))+
+      (e.cause==="custody expired"?" · custody expired":"");
     case "exit_discovered": return name+" discovered the secret exit";
-    case "exit_unlocked": return name+" unlocked the exit";
+    case "exit_unlocked": return name+" unlocked the exit"+(e.key_id===undefined?"":" with key "+(e.key_id+1));
     case "gates_closed": return "Glade gates closed · "+e.outside.length+" outside";
     case "gates_open": return "Dawn · Glade gates opened";
     case "detect": return "Creature "+(e.creature+1)+" detected "+name;
@@ -37,6 +39,11 @@ function say(e){
     case "sprint": return name+" sprinted";
     case "warning": return name+" sensed possible danger";
     case "key_transfer": return name+" passed the key to "+NAMES[e.receiver];
+    case "request_key": return name+" asked "+NAMES[e.receiver]+" for key "+(e.key_id+1);
+    case "key_refused": return name+" refused to hand over key "+(e.key_id+1);
+    case "key_withheld": return name+" kept the key after a handoff request";
+    case "key_flagged": return name+"'s handoff was flagged by "+e.witnesses.map(i=>NAMES[i]).join(" and ");
+    case "exposure": return e.cause?"The Warden was exposed by witnessed key withholding":"The hidden role was exposed at a hearing";
     case "team_escape": return replay.rules.mode==="hidden"?"All loyal Runners escaped":eventText(e);
     case "plant": return name+" planted plot "+(e.plot+1);
     case "tend": return name+" tended plot "+(e.plot+1);
@@ -109,7 +116,7 @@ class FlatView{
       if(s.gates)dot(q,"#e1bd82",.29);
     }
     dot(r.layout?.exit??r.exit,s.open?"#b1d7a8":"#4a3e38");
-    dot(s.key,"#acd0bd");
+    for(const key of s.access_keys??[{cell:s.key}])dot(key.cell,"#acd0bd");
     for(const b of s.creatures??(s.patrols??[]).map(pos=>({pos})))dot(b.pos,"#25272a",.38);
     s.positions.forEach((p,i)=>{if(!s.escaped[i]&&(s.health?.[i]??1)>0)dot(p,COLORS[i],.34);});
     this.anchors=s.positions.map(([y,x])=>({x:(x0+(x+.5)*cell)/w*100,y:(y0+(y+.5)*cell)/h*100}));
@@ -242,9 +249,11 @@ function update(){
   $("timeline").value=tick;
   $("alive").textContent=s.health?s.health.filter(h=>h>0).length:s.positions.length;
   $("escaped").textContent=s.escaped.filter(Boolean).length+" / "+s.positions.length;
-  $("key-label").textContent=legacy?"Relics":"Access key";
+  $("key-label").textContent=legacy?"Relics":s.access_keys?"Access keys":"Access key";
   $("key").textContent=legacy?(r.artifacts-s.artifacts.length)+" / "+r.artifacts:
-    s.open?"Used":s.carrier!==null?NAMES[s.carrier]+" carries it":
+    s.open?"Used":s.access_keys?s.access_keys.map(k=>k.carrier!==null
+      ?(k.id+1)+" · "+NAMES[k.carrier]:(k.id+1)+" · Ground").join("  /  "):
+    s.carrier!==null?NAMES[s.carrier]+" carries it":
     events.some(e=>e.kind==="key_discovered"&&e.tick<=tick)?"Located":"Undiscovered";
   $("exit").textContent=s.open?"Open":"Locked";
   $("food-row").hidden=legacy||s.food===null;$("food").textContent=s.food;
