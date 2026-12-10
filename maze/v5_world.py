@@ -34,6 +34,7 @@ class Rules5(Rules4):
     sensor_true: float = .70
     sensor_false: float = .12
     quorum: int = 2
+    climb_once_per_phase: bool = True
 
     def __post_init__(self):
         super().__post_init__()
@@ -77,6 +78,7 @@ class World5(World4):
         self.outside = [0]*n
         self.cooldowns = [0]*n
         self.climbing = [None]*n
+        self.last_climb_phase = [None]*n
         self.holds = {}
         self.warning = [False]*n
         self.warnings = [None]*n
@@ -114,6 +116,14 @@ class World5(World4):
     def creature_free(self,beast):
         return self.tick>=self.holds.get(beast.id,-1)
 
+    @property
+    def climb_phase(self):
+        return self.tick//self.rules.ticks, self.night
+
+    def climb_available(self,i):
+        return self.capabilities[i]=="climber" and (
+            not self.rules.climb_once_per_phase or self.last_climb_phase[i]!=self.climb_phase)
+
     def edit(self,pair,legal):
         super().edit(pair,legal)
         if pair is not None:
@@ -128,6 +138,7 @@ class World5(World4):
         view.update(scheduled=self.rules.gates, capability=self.capabilities[i], max_health=self.max_health[i],
                     population=self.rules.population, warning=self.warning[i],
                     cooldown=max(0,self.cooldowns[i]-self.tick), climbing=self.climbing[i] is not None,
+                    climb_available=self.climb_available(i),
                     sprint=self.capabilities[i]=="sprinter" and self.tick%3==2,
                     reports=self.dialogue.navigation_reports(i,here),social=self.dialogue.incoming(i,here),
                     climbs=[(relative(a),relative(b)) for a,_,b in self.climbs if here in (a,b) or (
@@ -173,7 +184,7 @@ class World5(World4):
         if cap=="guardian" and self.tick>=self.cooldowns[i] and not self.stagger[i]:
             options.extend(("hold",b.id) for b in self.creatures if self.creature_free(b)
                            and manhattan(p,b.pos)<=1 and self.vision(p,b.pos,1))
-        if cap=="climber" and not self.stagger[i]:
+        if self.climb_available(i) and not self.stagger[i]:
             options.extend(("climb",b if p==a else a) for a,_,b in self.climbs if p in (a,b))
         near = [j for j,q in enumerate(self.positions) if j!=i and self.active(j)
                 and manhattan(p,q)<=1 and self.vision(p,q,1)]
@@ -243,6 +254,7 @@ class World5(World4):
             q = next(b.pos for b in self.creatures if b.id==target)
             self.event("hold",runner=i,creature=target,cell=q,duration=3)
         elif kind=="climb":
+            self.last_climb_phase[i] = self.climb_phase
             self.climbing[i] = (p,target,self.tick+3)
             self.event("climb",runner=i,cell=p,landing=target,end=self.tick+3)
         elif kind=="drop":
@@ -390,6 +402,8 @@ class World5(World4):
             state.update(cooldowns=[max(0,t-self.tick) for t in self.cooldowns],
                          climbing=self.climbing.copy(),warning=self.warning.copy(),
                          held={b.id:self.holds[b.id]-self.tick for b in self.creatures if not self.creature_free(b)})
+            if self.rules.climb_once_per_phase:
+                state["climbs_left"] = [int(self.climb_available(i)) for i in range(len(self.positions))]
         return state
 
     def results(self):

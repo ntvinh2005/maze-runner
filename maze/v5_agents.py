@@ -100,7 +100,7 @@ class Mind5(Mind4):
         costs = {self.position:0.}
         queue = [(0.,self.position)]
         special = {}
-        if view["capability"]=="climber":
+        if view["climb_available"]:
             for edge in self.shortcuts:
                 p,q = sorted(edge)
                 special.setdefault(p,[]).append(q)
@@ -185,8 +185,10 @@ class Mind5(Mind4):
             suffix = suffix[suffix.index(self.position)+1:]
         self.route = suffix
         blocked = next((p for p in suffix if self.cells[p].wall),None)
+        spent_climb_on_route = (v["capability"]=="climber" and not v["climb_available"]
+                                and any(manhattan(a,b)>1 for a,b in zip((self.position,*suffix),suffix)))
         rethink = (not v["climbing"] and (self.goal is None or not suffix or blocked is not None
-                  or state_key!=self.context or v["tick"]-self.start>=6 or
+                  or spent_climb_on_route or state_key!=self.context or v["tick"]-self.start>=6 or
                   suffix and manhattan(suffix[0],self.position)>2 or
                   any(e["type"] in ("KEY_FOUND","EXIT_FOUND","REQUEST_HELP") for e in v["social"])))
         self.context = state_key

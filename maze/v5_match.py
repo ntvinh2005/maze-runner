@@ -118,7 +118,9 @@ def summary(world,transitions):
 def verify5(data):
     if data["schema"]!=5 or data["source"]!="simulation":
         raise ValueError("Expected a V5 simulation recording")
-    w = World5(Rules5(**data["rules"]),data["seed"])
+    # Schema-5 recordings created before climb limits used unrestricted climbs.
+    rules = {"climb_once_per_phase":False, **data["rules"]}
+    w = World5(Rules5(**rules),data["seed"])
     if w.board.tolist()!=data["board"] or digest(w.initial)!=digest(data["initial"]):
         raise ValueError("Initial world mismatch")
     topology = dict(zones=w.layout.zones.tolist(),radius=w.layout.radius,glade=w.layout.glade,

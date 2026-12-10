@@ -203,6 +203,13 @@ function update(){
   $("exit").textContent=s.open?"Open":"Locked";
   $("food-row").hidden=legacy||s.food===null;$("food").textContent=s.food;
   $("budget-row").hidden=$("camera").value!=="admin";$("budget").textContent=s.budget;
+  if(s.climbs_left){
+    const climber=replay.characters.findIndex(c=>c.capability==="climber");
+    if(climber>=0){
+      $("crew").children[climber].querySelector("small").textContent="Climber · "+s.climbs_left[climber]
+        +(s.night?" left tonight":" left today");
+    }
+  }
   const latest=events.findLast(e=>e.tick<=tick);
   const event=latest?.kind==="sprint"
     ? events.findLast(e=>e.tick===latest.tick&&["hold","climb","climb_landed","warning","key_transfer"].includes(e.kind))??latest
@@ -247,7 +254,7 @@ function loop(time){
 function labelFor(path){
   const titles={expedition:"Expedition 8104",crossing:"Blocked route",escape:"Reference escape",learned:"Learned navigation",survival:"Learned survival escape","large-navigation":"Learned 31 × 31 escape",
     field:"V5 · Five specialists",hidden:"V5 · Hidden role (scripted)","team-learned":"V5 · Learned specialists","hidden-learned":"V5 · Learned Saboteur",
-    "formal-exposure":"V5 · Exposure (random-ballot control)",
+    "formal-exposure":"V5 · Exposure (random-ballot control)","expedition-31":"V5 · Full maze expedition",
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");

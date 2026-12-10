@@ -162,6 +162,32 @@ def test_climb_uses_permanent_designated_edge():
     assert not w.home(b)
 
 
+@pytest.mark.parametrize("start_tick,next_phase", [(0,48),(47,48),(48,72)])
+def test_climb_allowance_resets_at_dusk_and_dawn(start_tick,next_phase):
+    w = world()
+    i = w.capabilities.index("climber")
+    a,_,b = w.climbs[0]
+    w.positions[i] = a
+    w.tick = start_tick
+    actions = [Action() for _ in w.positions]
+    actions[i] = Action(tool=w.tools(i).index(("climb",b)))
+    quiet(w,actions)
+    quiet(w)
+    quiet(w)
+    assert w.positions[i]==b
+    if w.tick<next_phase:
+        assert ("climb",a) not in w.tools(i)
+        assert w.snapshot()["climbs_left"][i]==0
+        reverse = [Action() for _ in w.positions]
+        reverse[i] = Action(tool=1)
+        with pytest.raises(ValueError,match="Illegal"):
+            quiet(w,reverse)
+        while w.tick<next_phase:
+            quiet(w)
+    assert ("climb",a) in w.tools(i)
+    assert w.snapshot()["climbs_left"][i]==1
+
+
 def test_sentinel_seeded_false_alarm_miss_and_scout_occlusion():
     w = world(sensor_false=1,sensor_true=0)
     i=w.capabilities.index("sentinel")
