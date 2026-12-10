@@ -1,0 +1,1 @@
+{"imitation":{"delta":-0.125,"bootstrap95":[-0.21875,-0.046875],"baseline_only":8,"candidate_only":0},"ppo":{"delta":-0.046875,"bootstrap95":[-0.140625,0.046875],"baseline_only":7,"candidate_only":4}}

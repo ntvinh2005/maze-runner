@@ -8,7 +8,7 @@ const primaryKinds=new Set(["key_discovered","key_acquired","exit_discovered","e
   "escape","team_escape","team_defeat","timeout","artifact","puzzle","night",
   "hold","climb","climb_landed","sprint","warning","key_transfer","plant","tend","harvest","crop_ready",
   "eat","sleep","wake","rest","exhausted","starved","recovered","give_food","return_before_dusk","box_food",
-  "request_key","key_refused","key_withheld","key_flagged","exposure"]);
+  "request_key","key_refused","key_withheld","key_flagged","exposure","pursuit_burst"]);
 const survivalActions=new Set(["plant","tend","harvest","eat","sleep","wake","rest","give_food","return_before_dusk"]);
 let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number(query.get("runner"))||0,last=0,events=[];
 let reveal=query.get("reveal")==="director";
@@ -29,6 +29,7 @@ function say(e){
     case "gates_closed": return "Glade gates closed · "+e.outside.length+" outside";
     case "gates_open": return "Dawn · Glade gates opened";
     case "detect": return "Creature "+(e.creature+1)+" detected "+name;
+    case "pursuit_burst": return "Creature "+(e.creature+1)+" closed in on "+name;
     case "search": return "Creature "+(e.creature+1)+" lost sight";
     case "hit": return name+" was hit";
     case "eliminated": return name+" was eliminated";
@@ -314,7 +315,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v521/")?"V5.2.1 · "+file.replaceAll("-"," "):
+  return path.includes("/v53/")?"V5.3 · "+file.replaceAll("-"," "):
+    path.includes("/v521/")?"V5.2.1 · "+file.replaceAll("-"," "):
     path.includes("/v52/")?"V5.2 · "+file.replaceAll("-"," "):
     path.includes("/v4/")||path.includes("/v5/")?(titles[file]??file):"Legacy · "+path.split("/").slice(-2).join(" / ").replace(".json","");
 }
@@ -340,10 +342,17 @@ $("dismiss").onclick=()=>$("match").close();
 function matchupOptions(){
   const mode=$("mode").value, legacy=mode==="v4", survival=["survival","warden"].includes(mode),
     hidden=mode==="hidden"||mode==="warden", version=legacy?index:survival?v52:v5;
-  const runners={...version?.runners};
-  if(survival&&$("economy").value==="legacy")delete runners.rebalanced;
+  const runners={...version?.runners}, wardens={...(survival?v52?.wardens:v5?.saboteurs)};
+  const admins={...(survival?v52?.admins??index.admins:index.admins)}, currentAdmin=$("admin").value;
+  if(survival&&$("economy").value==="legacy"){
+    delete runners.rebalanced;
+    for(const options of [runners,wardens,admins])for(const key of Object.keys(options))
+      if(key.startsWith("evolution-"))delete options[key];
+  }
   options($("runner"),runners);
-  options($("saboteur"),survival?v52?.wardens??{}:v5?.saboteurs??{});
+  options($("saboteur"),wardens);
+  options($("admin"),admins);
+  if(admins[currentAdmin])$("admin").value=currentAdmin;
   $("saboteur-row").firstChild.textContent=survival?"Warden policy":"Saboteur policy";
   if(legacy&&index.runners.survival)$("runner").value="survival";
   if(!legacy&&version?.runners?.learned)$("runner").value="learned";
@@ -355,11 +364,19 @@ function matchupOptions(){
   $("saboteur-row").hidden=!hidden;$("reveal-row").hidden=!hidden;
   $("voice-row").hidden=legacy;$("abilities-row").hidden=legacy||mode==="classic";
   $("farming-row").hidden=!survival;$("survival-preset-row").hidden=!survival;$("economy-row").hidden=!survival;
+  $("predator-row").hidden=!survival||$("survival-preset").value!=="predator-night";
+  $("module-row").hidden=!survival;
   for(const name of ["difficulty","schedule","food"])document.querySelector('[name="'+name+'"]').closest("label").hidden=survival;
   $("start").disabled=!version?.matches;
 }
 $("mode").onchange=matchupOptions;
 $("economy").onchange=matchupOptions;
+$("admin").onchange=()=>{
+  if($("admin").value==="evolution-admin")document.querySelector('[name="training_modules"]').checked=true;
+};
+$("survival-preset").onchange=()=>{
+  $("predator-row").hidden=$("survival-preset").value!=="predator-night";
+};
 $("setup").onclick=async()=>{
   try{
     index=await response("/api/v4");
@@ -391,7 +408,8 @@ $("matchup").onsubmit=async e=>{
   if(mode!=="v4")Object.assign(opts,{mode,population:Number($("population").value),saboteur:$("saboteur").value,
     communication:f.has("communication"),capabilities:f.has("capabilities")});
   if(survival)Object.assign(opts,{mode:mode==="warden"?"hidden":"specialized",warden:$("saboteur").value,
-    preset:f.get("preset"),economy:f.get("economy"),farming:f.has("farming")});
+    preset:f.get("preset"),predator:f.get("predator"),economy:f.get("economy"),
+    farming:f.has("farming"),training_modules:f.has("training_modules")});
   $("start").disabled=true;
   $("match-status").textContent="Simulating autonomous match…";
   try{

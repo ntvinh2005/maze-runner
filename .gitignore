@@ -20,6 +20,12 @@ artifacts/**/*.pt
 !artifacts/v52-training/travel-light/last.pt
 !artifacts/v521-training/*/best.pt
 !artifacts/v521-training/team/last.pt
+!artifacts/v53-training/*/best.pt
+!artifacts/v53-training/*/round-*.pt
+!artifacts/v53-training/loyal-imitation/last.pt
+!artifacts/v53-training/loyal-ppo/last.pt
+!artifacts/v53-training/warden/last.pt
+!artifacts/v53-training/administrator/last.pt
 artifacts/**/*.prof
 artifacts/**/*.png
 !artifacts/screenshots/arena-desktop.png
@@ -30,5 +36,6 @@ artifacts/**/*.png
 !artifacts/v5/screens/*.png
 !artifacts/v52/screens/*.png
 !artifacts/v521/screens/*.png
+!artifacts/v53/screens/*.png
 artifacts/video/
 

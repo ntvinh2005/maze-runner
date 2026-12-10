@@ -92,21 +92,28 @@ def index_v5():
 
 
 def index_v52():
+    from .league53 import available
+    from .v4_match import ADMINS
     from .v521 import TEAM as REBALANCED_CHECKPOINT
     from .v52_agents import CHECKPOINT, WARDEN
     from .v52_match import ECONOMIES, PRESETS, TEAM, WARDENS
     runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners["rebalanced"]="V5.2.1 survival pilot · learned"
+    generations=lambda faction:{k:g.label for k,g in available(ROOT,faction).items()}
+    runners.update(generations("loyal"))
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for version in ("v52","v521")
+                                 for version in ("v52","v521","v53")
                                  for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
                 runners=runners,
-                wardens={k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
+                wardens={**{k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
+                         **generations("warden")},
+                admins={**ADMINS,**generations("administrator")},
                 presets=PRESETS,economies=ECONOMIES,matches=True)
 
 
 def browser_v52(data):
+    from .league53 import available
     from .v521 import TEAM as REBALANCED_CHECKPOINT
     from .v52_agents import CHECKPOINT, WARDEN, load52
     from .v52_match import play, setup
@@ -114,27 +121,38 @@ def browser_v52(data):
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
     economy=data.get("economy","balanced")
+    predator=data.get("predator","branches") if preset=="predator-night" else "classic"
+    training_modules=data.get("training_modules",False)
     runner,admin,warden=data.get("runner"),data.get("admin"),data.get("warden","scripted")
     if (mode not in ("specialized","classic","hidden") or preset not in index["presets"]
         or type(economy) is not str or economy not in index["economies"]
         or type(size) is not int or size not in (13,17,25,31) or type(seed) is not int
         or not 0<=seed<=2147483647 or type(population) is not int or population not in (4,5)
         or type(runner) is not str or runner not in index["runners"] or type(admin) is not str
-        or admin not in index_v4()["admins"] or type(warden) is not str or warden not in index["wardens"]
+        or admin not in index["admins"] or type(warden) is not str or warden not in index["wardens"]
+        or predator not in ("classic","branches","coverage","burst","combined")
+        or type(training_modules) is not bool
         or any(type(data.get(key)) is not bool for key in ("gates","communication","capabilities","farming"))):
         raise ValueError("Invalid V5.2 matchup options")
-    if runner=="rebalanced" and economy!="balanced":
-        raise ValueError("The V5.2.1 checkpoint uses the Balanced economy")
+    gen=available(ROOT,"loyal").get(runner)
+    wgen=available(ROOT,"warden").get(warden) if mode=="hidden" else None
+    agen=available(ROOT,"administrator").get(admin)
+    if (runner=="rebalanced" or gen or wgen or agen) and economy!="balanced":
+        raise ValueError("This checkpoint uses the Balanced economy")
     rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
                 capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
-                access_keys=2 if mode=="hidden" else 1)
-    if runner=="rebalanced":
-        return play(rules,seed,"learned",admin,warden,record=True,model=load52(ROOT/REBALANCED_CHECKPOINT),
-                    control_label=index["runners"][runner],
-                    warden_model=load52(ROOT/WARDEN) if mode=="hidden" and warden=="learned" else None)[1]
-    return play(rules,seed,runner,admin,warden,record=True,
-                model=load52(ROOT/CHECKPOINT) if runner=="learned" else None,
-                warden_model=load52(ROOT/WARDEN) if mode=="hidden" and warden=="learned" else None)[1]
+                access_keys=2 if mode=="hidden" else 1,predator=predator,training_modules=training_modules)
+    path=gen.checkpoint if gen else REBALANCED_CHECKPOINT if runner=="rebalanced" else CHECKPOINT
+    decider=None
+    if agen:
+        from .v53_admin import AdminController,load_admin
+        decider=AdminController(load_admin(ROOT/agen.checkpoint))
+    return play(rules,seed,"teacher" if runner=="teacher" else "learned","static" if agen else admin,
+                "learned" if wgen else warden,record=True,model=load52(ROOT/path) if runner!="teacher" else None,
+                control_label=index["runners"][runner],admin_decider=decider,admin_label=agen.label if agen else None,
+                warden_label=wgen.label if wgen else None,
+                warden_model=load52(ROOT/(wgen.checkpoint if wgen else WARDEN))
+                if mode=="hidden" and (wgen or warden=="learned") else None)[1]
 
 
 def browser_v5(data):

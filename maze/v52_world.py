@@ -1,6 +1,8 @@
 """Persistent needs and renewable, bounded resources on the V5 world."""
+from collections import Counter, deque
 from dataclasses import dataclass
 
+from .v4_layout import generate,neighbors
 from .v4_world import manhattan
 from .v5_social import Dialogue, FACTS, PHRASES, Proposal, TTL
 from .v5_world import Rules5, World5
@@ -57,6 +59,10 @@ class Rules52(Rules5):
     night_search: int = 11
     night_chase: int = 2
     night_patrol: int = 2
+    predator: str = "classic"
+    predator_cooldown: int = 12
+    measure_creatures: bool = False
+    training_modules: bool = False
 
     def __post_init__(self):
         super().__post_init__()
@@ -67,7 +73,8 @@ class Rules52(Rules5):
                 min(self.awake_hunger,self.sleep_hunger,self.awake_energy,self.movement_energy,
                     self.movement_hunger,self.farming_energy,self.climbing_energy,self.holding_energy)<0
                 or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in ("legacy","balanced")
-                or self.access_keys not in (1,2)):
+                or self.access_keys not in (1,2) or self.predator not in ("classic","coverage","branches","burst","combined")
+                or self.predator_cooldown<6):
             raise ValueError("Invalid survival economy or night pursuit rules")
 
     @property
@@ -110,6 +117,9 @@ class Dialogue52(Dialogue):
 
 
 class World52(World5):
+    def build_layout(self):
+        return generate(self.rules.size,self.seed,training_modules=self.rules.training_modules)
+
     def __init__(self,rules,seed):
         super().__init__(rules,seed)
         n=rules.population
@@ -134,6 +144,11 @@ class World52(World5):
                           hungry_ticks=0,storage_empty_ticks=0,recoveries=0,night_lockouts=0,
                           outside_night_survivors=0,returns_before_dusk=0)
         self.locked_out=set()
+        self.patrol_memory={}
+        self.search_arrivals=set()
+        self.bursts={}
+        self.beast_coverage=[set(),set()]
+        self.chase_ticks=[0,0]
         if rules.track_needs:
             self.metrics.update(sunset_energy_total=0.,sunset_satiety_total=0.,sunset_samples=0,
                                 blocked_move_attempts=0,energy_recoveries=0,hunger_recoveries=0)
@@ -145,6 +160,64 @@ class World52(World5):
         if self.night and beast.nocturnal:
             return self.rules.night_sensing,self.rules.night_search,self.rules.night_patrol,self.rules.night_chase
         return super().creature_timing(beast)
+
+    def creature_step(self,beast,legal):
+        if not beast.nocturnal or self.rules.predator=="classic":
+            return super().creature_step(beast,legal)
+        history=self.patrol_memory.setdefault(beast.id,deque(maxlen=12))
+        counts=Counter(history)
+        if beast.state in ("chase","detect"):
+            self.search_arrivals.discard(beast.id)
+        if beast.state=="search" and self.rules.predator in ("branches","combined"):
+            if beast.pos==beast.last:
+                self.search_arrivals.add(beast.id)
+            if beast.id in self.search_arrivals:
+                branch=[q for q in legal if manhattan(q,beast.last)<=4]
+                if branch:
+                    legal=branch
+                target=min(legal,key=lambda q:(counts[q],q==beast.last,manhattan(q,beast.last),q))
+            else:
+                target=super().creature_step(beast,legal)
+        elif beast.state=="patrol" and self.rules.predator in ("coverage","combined"):
+            least=min(counts[q] for q in legal)
+            target=super().creature_step(beast,[q for q in legal if counts[q]==least])
+        else:
+            target=super().creature_step(beast,legal)
+        history.append(beast.pos)
+        return target
+
+    def creature_extra_step(self,beast):
+        if (not beast.nocturnal or self.rules.predator not in ("burst","combined")
+                or (beast.id-self.rules.day_creatures)%2 or beast.state not in ("detect","chase")
+                or beast.pos==beast.last or not self.active(beast.target)):
+            return
+        start=self.bursts.get(beast.id,-100)
+        if self.tick-start>=self.rules.predator_cooldown and self.vision(beast.pos,beast.last,3):
+            self.bursts[beast.id]=self.tick
+            start=self.tick
+        if self.tick-start>=2:
+            return
+        legal=[q for q in neighbors(beast.pos) if self.edge(beast.pos,q,creature=True)]
+        if not legal:
+            return
+        finish=super().creature_step(beast,legal)
+        if manhattan(finish,beast.last)>=manhattan(beast.pos,beast.last):
+            return
+        self.event("pursuit_burst",creature=beast.id,cell=beast.pos,landing=finish,runner=beast.target)
+        beast.pos=finish
+        for i in range(len(self.positions)):
+            self.contact(i,beast)
+
+    def creature_lost_sight(self,beast):
+        if self.rules.measure_creatures and beast.target is not None and self.active(beast.target):
+            self.event("evaded",runner=beast.target,creature=beast.id,cell=beast.pos)
+
+    def hunt(self):
+        super().hunt()
+        if self.rules.measure_creatures:
+            phase=int(self.night)
+            self.beast_coverage[phase].update(b.pos for b in self.creatures)
+            self.chase_ticks[phase]+=sum(b.state in ("detect","chase") for b in self.creatures)
 
     def view_needs(self,i):
         p=self.positions[i]
@@ -318,6 +391,9 @@ class World52(World5):
         elif old_night and not self.night:
             self.metrics["outside_night_survivors"]+=sum(self.health[i]>0 for i in self.locked_out)
             self.locked_out.clear()
+            self.patrol_memory.clear()
+            self.search_arrivals.clear()
+            self.bursts.clear()
 
     def advance_needs(self):
         if not self.rules.needs:
@@ -424,6 +500,13 @@ class World52(World5):
         row.update(self.metrics,hearings=len({e["tick"] for e in votes}),
                    abstentions=sum(e["target"]==-1 for e in votes),
                    key_custody=sum(e["kind"]=="key_acquired" for e in self.events))
+        if self.rules.measure_creatures:
+            for phase,name in enumerate(("day","night")):
+                events=Counter(e["kind"] for e in self.events
+                               if (e["tick"]%self.rules.ticks>=self.rules.daylight)==bool(phase))
+                row.update({f"{name}_{k}":events[k] for k in ("detect","hit","evaded","pursuit_burst")})
+                row[f"{name}_creature_cells"]=len(self.beast_coverage[phase])
+                row[f"{name}_chase_ticks"]=self.chase_ticks[phase]
         return row
 
     def saboteur_reward(self):

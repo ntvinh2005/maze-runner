@@ -181,7 +181,8 @@ class Mind52(Mind5):
         return rows
 
     def decide(self,v,messages,tools,ids,model,detector,rng,*,teacher=False,warden=False,
-               mode="scripted",sample=False,collect=False,detection="heuristic",vote_rng=None):
+               mode="scripted",sample=False,collect=False,detection="heuristic",vote_rng=None,
+               trace=None,frugal_teacher=False):
         self.ingest(v)
         risk=self.planning(v)
         if v["warning"]:
@@ -200,17 +201,17 @@ class Mind52(Mind5):
             goals=[g for g in goals if not g.route]
         rows,state,extra=self.features52(v,goals,risk)
         scripted=model is None or teacher
-        reference=teacher_goal(goals,rows,state,v,rng,warden,mode) if scripted or collect else None
+        reference=teacher_goal(goals,rows,state,v,rng,warden,mode,frugal_teacher) if scripted or collect else None
         if scripted:
             chosen=reference
         else:
             with torch.inference_mode():
-                logits,_=model.goals(torch.from_numpy(rows),torch.from_numpy(state),torch.from_numpy(extra),
-                                     torch.ones(len(goals),dtype=torch.bool))
-            chosen=select(logits,rng,sample)
+                goal_logits,value=model.goals(torch.from_numpy(rows),torch.from_numpy(state),torch.from_numpy(extra),
+                                              torch.ones(len(goals),dtype=torch.bool))
+            chosen=select(goal_logits,rng,sample)
         g=goals[chosen]
         opts=self.encode52(messages,tools,v,g)
-        voice,tool=teacher_actions(messages,tools,v,g,warden,mode) if scripted or collect else (None,None)
+        voice,tool=teacher_actions(messages,tools,v,g,warden,mode,frugal_teacher) if scripted or collect else (None,None)
         if scripted:
             said,used=voice,tool
         else:
@@ -263,7 +264,13 @@ class Mind52(Mind5):
         self.previous=g.kind
         self.goal_label=g.kind.replace("_"," ").capitalize()
         entry=(rows,state,extra,opts,len(messages),reference,voice,tool,
-               chosen,said,selected_tool,tool_is_sampled) if collect else None
+               chosen,said,selected_tool,tool_is_sampled) if collect or trace is not None else None
+        if trace is not None and not scripted and sample and mode!="random":
+            voice_logits,tool_logits=logits[:len(messages)],logits[len(messages):]
+            goal_lp=goal_logits.log_softmax(-1)[chosen]
+            voice_lp=voice_logits.log_softmax(-1)[said]
+            tool_lp=tool_logits.log_softmax(-1)[selected_tool] if tool_is_sampled else 0
+            trace(entry,float(goal_lp+voice_lp+tool_lp),float(value))
         return Action(move,used,said,vote,translate(g.target,self.origin),boost),entry,vv
 
 
@@ -273,7 +280,7 @@ def goal_tools(kind):
             "plant":("plant",),"tend":("tend",),"harvest":("harvest",)}.get(kind,())
 
 
-def teacher_goal(goals,rows,state,v,rng,warden,mode):
+def teacher_goal(goals,rows,state,v,rng,warden,mode,frugal=False):
     base=[j for j,g in enumerate(goals) if g.kind not in GOALS]
     reference=base[expert([goals[j] for j in base],rows[base,:16],state,v,rng)]
     n=v["needs"]
@@ -322,13 +329,15 @@ def teacher_goal(goals,rows,state,v,rng,warden,mode):
             score=37+3*(kind=="sleep" and v["night"])
         if recovery and n["starved"] and kind=="eat" and not g.route:
             score=50
+        if frugal and storage>=8 and kind in ("plant","tend","harvest"):
+            score=-10
         if n["energy"]<13 and g.route:
             score-=len(g.route)
         scores.append(score-.44*g.cost-3*g.risk+.16*rng.random())
     return int(np.argmax(scores))
 
 
-def teacher_actions(messages,tools,v,g,warden,mode):
+def teacher_actions(messages,tools,v,g,warden,mode,frugal=False):
     n=v["needs"]
     scores={"KEY_FOUND":8,"EXIT_FOUND":7,"THREAT_REPORT":10,"FOOD_REQUEST":12,"FOOD_LOW":5,
             "OFFER_FOOD":6,"CROPS_READY":6,"EXHAUSTED":9,"RETREAT_SUGGESTION":8,"ACKNOWLEDGE":4}
@@ -376,5 +385,7 @@ def teacher_actions(messages,tools,v,g,warden,mode):
                     value=24 if kind=="sleep" and v["night"] else 22 if kind=="rest" else 21
         if kind=="hold" and v["threats"]:
             value=9 if len(v["team"])>0 or v["health"]<=2 else -1
+        if frugal and n is not None and n["storage"] and n["storage"][1]>=8 and kind in ("plant","tend","harvest"):
+            value=-10
         ranked.append(value)
     return voice,int(np.argmax(ranked))

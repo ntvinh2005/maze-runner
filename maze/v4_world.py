@@ -59,7 +59,7 @@ class World4:
     def __init__(self,rules,seed):
         self.rules = rules
         self.seed = seed
-        self.layout = generate(rules.size,seed)
+        self.layout = self.build_layout()
         self.board = self.layout.board.copy()
         self.gate_edges = gate_edges(self.layout)
         self.protected = {self.layout.key,self.layout.exit,*self.layout.starts,
@@ -83,6 +83,9 @@ class World4:
         self.discovered = [set() for _ in self.positions]
         self.spawn(rules.day_creatures,False)
         self.initial = self.snapshot()
+
+    def build_layout(self):
+        return generate(self.rules.size,self.seed)
 
     def start_positions(self):
         return list(self.layout.starts)
@@ -168,18 +171,29 @@ class World4:
                 beast.state = "search"
                 if previous!="search":
                     self.event("search",creature=beast.id,cell=beast.last)
+                    self.creature_lost_sight(beast)
             else:
                 beast.state,beast.target,beast.last = "patrol",None,None
             period = chase if beast.state in ("detect","chase") else patrol
             if (self.tick+beast.id)%period==0:
                 legal = [q for q in neighbors(beast.pos) if self.edge(beast.pos,q,creature=True)]
-                if legal and beast.last is not None and beast.last!=beast.pos:
-                    ds = flood(self.board,beast.last,lambda a,b:self.edge(a,b,creature=True))
-                    beast.pos = min(legal,key=lambda q:ds.get(q,self.rules.size**2))
-                elif legal:
-                    beast.pos = legal[int(self.rng.integers(len(legal)))]
+                if legal:
+                    beast.pos = self.creature_step(beast,legal)
             for i in range(len(self.positions)):
                 self.contact(i,beast)
+            self.creature_extra_step(beast)
+
+    def creature_step(self,beast,legal):
+        if beast.last is not None and beast.last!=beast.pos:
+            ds=flood(self.board,beast.last,lambda a,b:self.edge(a,b,creature=True))
+            return min(legal,key=lambda q:ds.get(q,self.rules.size**2))
+        return legal[int(self.rng.integers(len(legal)))]
+
+    def creature_extra_step(self,beast):
+        pass
+
+    def creature_lost_sight(self,beast):
+        pass
 
     def creature_free(self,beast):
         return True

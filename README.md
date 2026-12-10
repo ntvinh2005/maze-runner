@@ -2,6 +2,10 @@
 
 A local cooperative–adversarial reinforcement-learning experiment for **vibers**. Four interchangeable Runners explore a partially observed maze. The Administrator can alter a limited number of corridors. A neutral World Engine checks every edit.
 
+## V5.3 · Evolution
+
+Run `python -m maze workbench --port 8768`. New match lists the learned candidates, the historical policies and the optional Predator-night behaviors. [Watch a recorded Predator-night pursuit](http://127.0.0.1:8768/workbench/arena3d.html?replay=night-pursuit.json&at=67&camera=director) · [Training, held-out results and resume commands](docs/v53.md)
+
 ## V5.2.1 · Survival Economy
 
 Run `python -m maze workbench --port 8768` and select **Balanced** or **Legacy** in the Arena's New match form. [Watch the first dusk and the next morning](http://127.0.0.1:8768/workbench/arena3d.html?replay=dusk-to-dawn.json&at=61&camera=follow&runner=1) · [Economy calibration, recovery results and commands](docs/v521.md)

@@ -1,6 +1,7 @@
 """Deterministic V5.2 play, replay reconstruction, and branchable policy state."""
 from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 
@@ -11,7 +12,7 @@ from .v52_agents import CHECKPOINT,WARDEN,Mind52,load52
 from .v52_world import Rules52,World52
 from .v522_keys import KeyCouncilWorld
 
-PRESETS=("navigation","needs","farming","light","standard","strong-night","integrated")
+PRESETS=("navigation","needs","farming","light","standard","strong-night","integrated","predator-night")
 ECONOMIES={"balanced":"Balanced · V5.2.1","legacy":"Legacy · V5.2"}
 TEAM={"teacher":"V5.2 survival heuristic · scripted","learned":"V5.2 travel-balanced imitation · learned"}
 WARDENS={"mimic":"Loyal-policy control","passive":"Passive Warden · scripted","scripted":"Community Warden · scripted",
@@ -24,9 +25,9 @@ def setup(size=17,preset="farming",mode="specialized",population=None,*,economy=
     day,night = (1,2) if size<=17 else (2,4)
     if preset in ("navigation","needs","farming"):
         day=night=0
-    elif preset in ("strong-night","integrated"):
+    elif preset in ("strong-night","integrated","predator-night"):
         night=4 if size<=17 else 5
-    strong=preset in ("strong-night","integrated")
+    strong=preset in ("strong-night","integrated","predator-night")
     n=population if population is not None else 4 if mode=="classic" else 5
     daylight=(64 if size<=17 else 91) if preset!="standard" else 48
     params=dict(size=size,mode=mode,population=n,day_creatures=day,night_creatures=night,
@@ -36,6 +37,8 @@ def setup(size=17,preset="farming",mode="specialized",population=None,*,economy=
                 night_sensing=6 if strong else 5,night_search=11 if strong else 8)
     if size==31 and preset!="standard":
         params.update(ticks=124,daylight=97)
+    if preset=="predator-night":
+        params.update(predator="branches",measure_creatures=True)
     if economy=="balanced":
         params.update(economy=economy,initial_satiety=100.,awake_hunger=.28,sleep_hunger=.10,
                       movement_hunger=.10,awake_energy=.40,movement_energy=.20,
@@ -55,7 +58,8 @@ class Session52:
         self.transitions=0
 
     def actions(self,model,warden_model,runner,warden,detector,detection,*,collect=False,
-                teacher=False,sample=False,collect_warden=False,collect_detection=False):
+                teacher=False,sample=False,collect_warden=False,collect_detection=False,
+                trace=None,frugal_teacher=False):
         world=self.world
         batch,entries=[],[]
         for i,mind in enumerate(self.minds):
@@ -70,11 +74,15 @@ class Session52:
             if is_warden and warden=="mimic":
                 is_warden=False
             ids=sorted(world.met[i]) if detection!="none" and world.rules.population==5 else []
+            actor_trace=None
+            if trace is not None and (collect and not is_warden or collect_warden and is_warden):
+                actor_trace=lambda item,logp,value:trace.append((world.tick,i,item,logp,value))
             action,data,belief=mind.decide(world.local[i],world.dialogue.offers(world,i),world.tools(i),ids,
                 agent,detector,self.rng[i],teacher=(runner=="teacher" or teacher) and not is_warden,
                 warden=is_warden,mode=policy,sample=sample and ((not is_warden and collect and not teacher
                 and runner=="learned") or (is_warden and collect_warden)), detection=detection,
-                collect=collect and not is_warden or collect_warden and is_warden,vote_rng=self.vote_rng[i])
+                collect=collect and not is_warden or collect_warden and is_warden,vote_rng=self.vote_rng[i],
+                trace=actor_trace,frugal_teacher=frugal_teacher)
             if collect_detection and belief is not None and not is_warden:
                 entries.extend((x,float(j==world.saboteur)) for j,x in zip(ids,belief))
             if data is not None:
@@ -85,7 +93,9 @@ class Session52:
 
 def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=False,model=None,
          warden_model=None,detection="heuristic",detector=None,collect=False,sample=False,teacher=False,
-         session=None,collect_warden=False,collect_detection=False,control=None,control_label=None):
+         session=None,collect_warden=False,collect_detection=False,control=None,control_label=None,
+         trace=None,frugal_teacher=False,deadline=None,admin_decider=None,admin_label=None,warden_label=None,
+         transition_events=None):
     s=session or Session52(rules,seed)
     w=s.world
     if runner=="learned" and model is None:
@@ -101,20 +111,27 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
     initial_board=w.board.tolist() if record else None
     flat,examples=[],[]
     while not w.done:
+        if deadline is not None and perf_counter()>=deadline:
+            return dict(summary(s),truncated=True),None,examples
+        event_start=len(w.events)
         pair=None
-        if w.opportunity and admin!="static":
+        if w.opportunity and (admin!="static" or admin_decider is not None):
             legal=w.options()
-            pair=legal[choose_admin(w,legal,admin,s.admin_rng,administrator)]
+            which=(admin_decider(w,legal,s.admin_rng) if admin_decider is not None
+                   else choose_admin(w,legal,admin,s.admin_rng,administrator))
+            pair=legal[which]
             w.edit(pair,legal)
         if control is None:
             actions,entries=s.actions(model,warden_model,runner,warden,detector,detection,collect=collect,
                                        teacher=teacher,sample=sample,collect_warden=collect_warden,
-                                       collect_detection=collect_detection)
+                                       collect_detection=collect_detection,trace=trace,frugal_teacher=frugal_teacher)
         else:
             actions,entries=control(w),[]
             s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
         examples.extend(entries)
         w.step5(actions)
+        if transition_events is not None:
+            transition_events.append(w.events[event_start:])
         if record:
             flat.append(dict(actions=[asdict(a) for a in actions],edit=pair,state=w.snapshot(),
                              goals=[m.goal_label for m in s.minds]))
@@ -122,9 +139,10 @@ def play(rules,seed,runner="teacher",admin="static",warden="scripted",*,record=F
     if not record:
         return row,None,examples
     body=dict(schema=52,source="simulation",seed=seed,rules=asdict(rules),board=initial_board,
-              layout=layout(w),characters=cast(w),policies=dict(runner=control_label or TEAM[runner],admin=ADMINS[admin]),
+              layout=layout(w),characters=cast(w),
+              policies=dict(runner=control_label or TEAM[runner],admin=admin_label or ADMINS[admin]),
               spectator=dict(saboteur=w.saboteur,reveal_tick=w.tick,role="Warden",
-                             hidden_policy=WARDENS[warden] if rules.mode=="hidden" else None,detector=detection),
+                             hidden_policy=(warden_label or WARDENS[warden]) if rules.mode=="hidden" else None,detector=detection),
               initial=w.initial,frames=flat,events=w.events,outcome=row,digest=digest(w.snapshot()))
     return row,body,examples
 

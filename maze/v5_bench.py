@@ -16,8 +16,9 @@ from .v5_social import Dialogue
 from .v5_world import Action,World5
 
 
-def information_fixture(seed):
-    world = World5(setup(17,"specialized",difficulty="calm",days=2),seed)
+def information_fixture(seed,world=None):
+    if world is None:
+        world = World5(setup(17,"specialized",difficulty="calm",days=2),seed)
     receiver = next(i for i,cap in enumerate(world.capabilities) if cap=="guardian")
     scout = world.capabilities.index("scout")
     toward = flood(world.board,world.key)
@@ -39,7 +40,7 @@ def information_fixture(seed):
             if world.vision(q,world.key,9) and max(abs(q[0]-world.key[0]),abs(q[1]-world.key[1]))<=4:
                 world.positions[scout] = q
                 world.escaped = [j not in (scout,receiver) for j in range(len(world.positions))]
-                world.dialogue = Dialogue(len(world.positions))
+                world.dialogue = type(world.dialogue)(len(world.positions))
                 world.local = world.scan()
                 return world,receiver,scout
         world.positions[receiver] = prior

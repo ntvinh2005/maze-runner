@@ -94,7 +94,8 @@ export class Scene {
     this.creatures=new Map();
     this.shifts=replay.events.filter(e=>e.kind==="shift");
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
-    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold","key_refused","key_flagged"].includes(e.kind));
+    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold","key_refused","key_flagged","pursuit_burst"].includes(e.kind));
+    this.bursts=new Map(replay.events.filter(e=>e.kind==="pursuit_burst").map(e=>[e.tick+":"+e.creature,e]));
     this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio","sprint","hold","warning"].includes(e.kind));
     this.activities=replay.events.filter(e=>["plant","tend","harvest","eat","give_food","pack"].includes(e.kind));
     this.climbs=replay.events.filter(e=>e.kind==="climb");
@@ -417,12 +418,17 @@ export class Scene {
       const beast=this.creatureAt(entry.id);
       const p=point(entry.pos,this.center),q=point(next.find(x=>x.id===entry.id)?.pos??entry.pos,this.center);
       const move=p.distanceToSquared(q)>.01;
-      if(move)beast.root.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);
+      const burst=this.bursts.get((Math.floor(t)+1)+":"+entry.id);
+      const middle=burst&&!same(entry.pos,burst.cell)?point(burst.cell,this.center):null;
+      const origin=middle&&blend>=.5?middle:p;
+      const destination=middle&&blend<.5?middle:q;
+      const progress=middle?(blend<.5?blend*2:(blend-.5)*2):blend;
+      if(move)beast.root.rotation.y=Math.atan2(destination.x-origin.x,destination.z-origin.z);
       else if((entry.state==="detect"||entry.state==="chase")&&entry.target!==null){
         const aim=point(a.positions[entry.target],this.center).sub(p);
         if(aim.lengthSq()>.01)beast.root.rotation.y=Math.atan2(aim.x,aim.z);
       }
-      beast.root.position.copy(p.lerp(q,blend));
+      beast.root.position.copy(origin.lerp(destination,progress));
       beast.root.visible=true;
       const arrival=this.spawnMarks.findLast(e=>e.creature===entry.id&&e.tick<=t);
       beast.root.scale.setScalar(arrival?.tick===undefined?1:lerp(.60,1,clamp((t-arrival.tick)*1.6,0,1)));
