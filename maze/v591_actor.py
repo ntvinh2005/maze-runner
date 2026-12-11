@@ -12,7 +12,7 @@ from .v4_world import manhattan
 from .v52_agents import GWIDTH, OWIDTH, XWIDTH, Policy52
 from .v5_world import Action
 from .v56 import Mind56
-from .v56_tactics import STATIONARY
+from .v56_tactics import HungerEvasion, STATIONARY
 from .v59_actor import PEER_WIDTH
 
 SCHEMA=1
@@ -81,7 +81,7 @@ def distribution(policy,kind,rows,context,partners,team,temperature=1.):
 
 
 class Mind591(Mind56):
-    def __init__(self,schedule,*,record=False,interval=4,temperature=.55):
+    def __init__(self,schedule,*,record=False,interval=4,temperature=.55,experiment=None):
         super().__init__("c2",schedule,"b2",record)
         self.interval=interval
         self.temperature=temperature
@@ -93,6 +93,20 @@ class Mind591(Mind56):
         self.audit_tools=False
         self.tool_logp=None
         self.tool_exploration_until=0
+        self.experiment=experiment or {}
+        self.review_signal=None
+        self.goal_tasks={}
+        self.selected_task_id=None
+
+    def evasion(self,v):
+        if self.experiment.get("tactics")=="hunger":
+            return HungerEvasion(self.nav,v,self.observed,self.last_goal.target)
+        return super().evasion(v)
+
+    def commitment_key(self,j,goal):
+        result=(goal.kind,goal.target,self.goal_partners.get(j))
+        task=self.goal_tasks.get(j)
+        return (*result,task["id"]) if task else result
 
     def make_goal(self,kind,point):
         plan=self.routes[point]
@@ -106,6 +120,7 @@ class Mind591(Mind56):
         if v["needs"] and not (v["health"]<v["max_health"] and self.nav.home(self.position)):
             base=[g for g in base if g.kind!="rest"]
         self.goal_partners={}
+        self.goal_tasks={}
         if v.get("glade_board"):
             self.board_location=translate(self.position,v["glade_board"][0])
         if self.board_location in self.routes:
@@ -120,10 +135,21 @@ class Mind591(Mind56):
             if point in self.routes and point!=self.position:
                 self.goal_partners[len(base)]=peer
                 base.append(self.make_goal("approach",point))
+        if self.experiment.get("commitments"):
+            for task in v.get("local_tasks",()):
+                if task["status"]!="committed" or task["kind"] not in TASK_LABELS:
+                    continue
+                point=tuple(a-b for a,b in zip(task["target"],self.origin))
+                if point not in self.routes or self.routes[point].arrival>=task["expires"]:
+                    continue
+                peer=task["partner"] if task["initiator"]==v["id"] else task["initiator"]
+                self.goal_partners[len(base)]=peer
+                self.goal_tasks[len(base)]=task
+                base.append(self.make_goal("task",point))
         base.append(self.make_goal("wait",self.position))
         if self.commitment is not None:
-            old_kind,old_point,old_peer=self.commitment
-            exists=any((g.kind,g.target,self.goal_partners.get(j))==self.commitment for j,g in enumerate(base))
+            old_kind,old_point,_=self.commitment[:3]
+            exists=any(self.commitment_key(j,g)==self.commitment for j,g in enumerate(base))
             if not exists and old_kind in ("frontier","glade") and old_point in self.routes and old_point!=self.position:
                 if old_kind=="glade" or any(q not in self.cells for q in self.neighbors(old_point)):
                     base.append(self.make_goal(old_kind,old_point))
@@ -200,9 +226,18 @@ class Mind591(Mind56):
         self.option_logits=None
         tick=v["tick"]
         available=next((j for j,g in enumerate(goals)
-                        if (g.kind,g.target,self.goal_partners.get(j))==self.commitment),None)
+                        if self.commitment_key(j,g)==self.commitment),None)
         danger=bool(v["threats"])
-        if available is not None and tick<self.review_at and goals[available].route:
+        early=False
+        if self.experiment.get("review"):
+            signal=(danger,v["health"],bool(v.get("severe_hunger")),not v["night"] and v["left"]<=5)
+            if self.review_signal is not None:
+                early=any(now and not old for now,old in zip((signal[0],*signal[2:]),
+                                                            (self.review_signal[0],*self.review_signal[2:])))
+                early|=signal[1]<self.review_signal[1]
+            self.review_signal=signal
+            self.option_counts["early-review"]+=early and available is not None and tick<self.review_at
+        if available is not None and tick<self.review_at and (goals[available].route or available in self.goal_tasks) and not early:
             chosen=available
             commitment="continue"
         else:
@@ -225,10 +260,14 @@ class Mind591(Mind56):
                                   trip.risk,trip.stale/self.schedule.size,float(g.kind=="wait"),
                                   self.schedule.hunger_tick*(trip.arrival-tick)/100+
                                   self.schedule.hunger_step*trip.steps/100]
+                    if j in self.goal_tasks:
+                        task=self.goal_tasks[j]
+                        rows[j,-3]=(task["expires"]-trip.arrival)/self.schedule.cycle
+                        rows[j,-2]=-(1+TASK_LABELS.index(task["kind"]))/len(TASK_LABELS)
                 peers=np.asarray([teammate.get(self.goal_partners.get(j),ZERO_PEER) for j in range(len(goals))],np.float32)
                 chosen=self.choose(model,"goal",rows,context,peers,team,rng,sample)
                 g=goals[chosen]
-                self.commitment=(g.kind,g.target,self.goal_partners.get(chosen))
+                self.commitment=self.commitment_key(chosen,g)
             elif commitment=="continue":
                 chosen=available
             else:
@@ -237,9 +276,20 @@ class Mind591(Mind56):
                     self.commitment=None
             self.review_at=tick+(2 if commitment=="suspend" else self.interval)
         goal=goals[chosen]
+        selected_task=self.goal_tasks.get(chosen)
+        self.selected_task_id=selected_task["id"] if selected_task else None
         self.last_goal=goal
         self.goal_label=goal.kind.replace("_"," ").capitalize()
         voices,items=self.menus(v,goals,messages,tools,goal,context)
+        if self.experiment.get("commitments"):
+            trip=self.routes[goal.target]
+            duration=trip.arrival-tick
+            hunger=self.schedule.hunger_tick*duration+self.schedule.hunger_step*trip.steps
+            arrival=(v["needs"] or {}).get("satiety",100.)-hunger
+            voices[:,-1]=float(chosen in self.goal_tasks)
+            items[:,-6]=duration/self.schedule.size
+            items[:,-2]=arrival/100
+            items[:,-1]=float(chosen in self.goal_tasks)
         # Speech and tool are separate conditional heads. Neither edits the commitment.
         speech_peers=np.asarray([teammate.get(m.recipient,ZERO_PEER) for m in messages],np.float32)
         tool_peers=np.asarray([teammate.get(target,ZERO_PEER) if kind in ("give_food","offer","accept",
@@ -247,7 +297,8 @@ class Mind591(Mind56):
                                for kind,target in tools],np.float32)
         said=self.choose(model,"speech",voices,context,speech_peers,team,rng,sample)
         probe=sample and tick<self.tool_exploration_until and any(k in ("pack","give_food") for k,_ in tools)
-        used=self.choose(model,"tool",items,context,tool_peers,team,rng,sample,1.25 if probe else None)
+        used=self.choose(model,"tool",items,context,tool_peers,team,rng,sample,
+                         self.experiment.get("probe_temperature",1.25) if probe else None)
         self.option_counts["widened-tool-decisions"]+=bool(probe)
         aim=translate(goal.target,self.origin)
         action=self.execute(v,tools,Action(tool=used,speak=said,aim=aim))
@@ -268,11 +319,15 @@ class Mind591(Mind56):
                     self.option_counts["issued-"+kind]+=tools[action.tool][0]==kind
             if chosen in self.goal_partners:
                 self.option_counts["partner-"+str(self.goal_partners[chosen])]+=1
+            if chosen in self.goal_tasks and commitment not in ("suspend","terminate"):
+                self.option_counts["task-goal-ticks"]+=1
+                self.option_counts["task-goal-movement"]+=bool(action.move)
         if self.diagnostics:
             self.detail=dict(tick=tick,goal=goal.kind,target=aim,partner=self.goal_partners.get(chosen),
                              speech=messages[said].kind,speech_to=messages[said].recipient,
                              interaction=tools[used][0],executed_tool=tools[action.tool][0],
                              commitment=commitment,active=self.commitment,review_at=self.review_at,
+                             task_id=self.goal_tasks[chosen]["id"] if chosen in self.goal_tasks else None,
                              tactical_override=self.last_intervention==tick,mode="sampled" if sample else "greedy",
                              heads={h.kind:dict(index=h.chosen,legal=len(h.rows),logp=h.logp) for h in self.trace591})
         self.previous=goal.kind

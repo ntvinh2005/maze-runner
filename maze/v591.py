@@ -45,7 +45,7 @@ def _read_actor(path,modified):
 
 class Session591(Session59):
     def __init__(self,rules,seed,runner,record=False,model=None,training=False,
-                 history="full",interval=4,temperature=.55,sample=False,audit=False):
+                 history="full",interval=4,temperature=.55,sample=False,audit=False,experiment=None):
         self.arm="e0"
         self.first_sunset=self.at_unlock=None
         self.active_ticks=self.hunger_blocks=self.energy_blocks=0
@@ -66,11 +66,15 @@ class Session591(Session59):
                 model,meta=load_actor()
                 interval=meta.get("interval",interval)
                 temperature=meta.get("temperature",temperature)
+                experiment=meta.get("experiment") if experiment is None else experiment
             self.minds=[m if i==w.saboteur else Mind591(Schedule.from_rules(rules),record=record,
-                        interval=interval,temperature=temperature) for i,m in enumerate(self.minds)]
+                        interval=interval,temperature=temperature,experiment=experiment) for i,m in enumerate(self.minds)]
             for mind in self.minds:
                 if isinstance(mind,Mind591):
                     mind.audit_tools=audit
+        elif experiment and experiment.get("tactics")=="hunger":
+            for mind in self.minds:
+                mind.experimental_hunger_tactics=True
 
     def offers(self,w,i):
         if isinstance(self.minds[i],Mind591):
@@ -128,7 +132,7 @@ class Session591(Session59):
 def match(seed,rules,runner="born-c2",admin="static",warden="scripted",record=False,model=None,**settings):
     if runner=="born-learned" and model is None:
         model,config=load_actor()
-        for key in ("temperature","interval"):
+        for key in ("temperature","interval","experiment"):
             if key in config:
                 settings.setdefault(key,config[key])
     session=Session591(rules,seed,runner,record,model,**settings)
@@ -141,6 +145,8 @@ def match(seed,rules,runner="born-c2",admin="static",warden="scripted",record=Fa
             counts.update(m.option_counts)
     row.update(learned=dict(counts),energy_causes=dict(session.energy_counts),movement=dict(session.motion),
                loyal_reward=sum(session.reward_parts.values()))
+    if settings.get("experiment"):
+        row["physics_variant"]=dict(settings["experiment"])
     if session.audit:
         audit=dict(session.tool_audit or {k:v for k,v in counts.items() if k.startswith(("legal-","issued-","probability-"))})
         row["opportunities"]=audit
@@ -178,7 +184,7 @@ def main():
     model,cfg=load_actor(args.checkpoint) if args.runner=="born-learned" else (None,{})
     row,data=match(args.seed,rules,args.runner,args.admin,args.warden or "scripted",True,model,
                    temperature=cfg.get("temperature",.55),interval=args.interval or cfg.get("interval",4),
-                   history=args.history,sample=args.sample)
+                   history=args.history,sample=args.sample,experiment=cfg.get("experiment"))
     save(args.out,data)
     assert verify52(data)
     print(row,flush=True)

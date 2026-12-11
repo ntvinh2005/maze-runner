@@ -16,7 +16,7 @@ from .v53 import init_worker
 from .v55 import actor_for
 from .v55_match import EvacuationMind, Session55, rules_for, run
 from .v56_navigation import Schedule, TimedNavigation, estimate
-from .v56_tactics import Evasion, Step, STATIONARY
+from .v56_tactics import Evasion, HungerEvasion, Step, STATIONARY
 
 ROOT=Path("artifacts/v56")
 MODES=("c0","c1","c2","c3","static-threat")
@@ -147,7 +147,7 @@ class Mind56(EvacuationMind):
             self.tick_stats["prepared"]+=1
         intervention=None
         if self.variant in ("c2","c3","static-threat") and self.observed and not self.nav.home(self.position):
-            planner=Evasion(self.nav,v,self.observed,self.last_goal.target,forecast=self.variant!="static-threat")
+            planner=self.evasion(v)
             try:
                 step,intervention=planner.search(step,tools)
             finally:
@@ -168,6 +168,11 @@ class Mind56(EvacuationMind):
                                move=step.move,tool=tools[step.tool][0],resumed=resumed,tactical=intervention,
                                forecast=estimate(plan,self.known_home(),v,self.nav))
         return replace(action,move=step.move,boost=step.boost,tool=step.tool)
+
+    def evasion(self,v):
+        if getattr(self,"experimental_hunger_tactics",False):
+            return HungerEvasion(self.nav,v,self.observed,self.last_goal.target)
+        return Evasion(self.nav,v,self.observed,self.last_goal.target,forecast=self.variant!="static-threat")
 
 
 class Session56(Session55):

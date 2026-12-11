@@ -84,7 +84,8 @@ class HungerPhysics:
             severe=self.severe(i)
             v.update(slow_starvation=bool(self.rules.starvation_stride),
                      hunger_stride=(self.rules.starvation_stride or 1) if self.starving(i) else 1,
-                     severe_hunger=severe)
+                     severe_hunger=severe,starvation_interval=self.rules.starvation_stride,
+                     strenuous_threshold=self.rules.severe_satiety)
             if severe:
                 v["sprint"]=False
                 v["climb_available"]=False

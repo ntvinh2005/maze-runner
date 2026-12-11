@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "baselines": {
+    "c2": {
+      "path": "artifacts\\v521-training\\team\\best.pt",
+      "sha256": "e5f6dd999d67d164e70580d9cf6b160f3dc72646c03121cb09f9a7f09461dc92"
+    },
+    "initial": {
+      "path": "artifacts\\v591\\actor.initial.pt",
+      "sha256": "0ee488ba256f0a47c4f39f8a3905f517f26b685620fd764e510c3e04e922fc83"
+    },
+    "25k": {
+      "path": "artifacts\\v591\\actor.25000.pt",
+      "sha256": "a192258338dc5579672cd535ca2338baba8df440a7d6310a2d0f87fc48ef8eaf"
+    },
+    "50k": {
+      "path": "artifacts\\v591\\actor.50000.pt",
+      "sha256": "74b60528633490d1329624408a7ae9c26263175e6dad1793c457c8274fbf2a35"
+    },
+    "100k": {
+      "path": "artifacts\\v591\\actor.100000.pt",
+      "sha256": "3b911f1d70db1241f2405ac80c7d11294abb263454b13018725ea193d8b5fcad"
+    },
+    "250k": {
+      "path": "artifacts\\v591\\continuation\\stage-b.250000.pt",
+      "sha256": "a0afca29bb64191ce74472c6664dfd3af2ea71ea9838cd4734904b4a0f1c4c1d"
+    }
+  },
+  "historical_panel": "artifacts/v591/continuation/development-final.json",
+  "experiment": {
+    "tactics": "hunger",
+    "commitments": true,
+    "review": true,
+    "probe_temperature": 1.55
+  },
+  "training_seed": 5917,
+  "development": [
+    [
+      161591000,
+      17,
+      "farming"
+    ],
+    [
+      161591089,
+      17,
+      "farming"
+    ],
+    [
+      161592009,
+      25,
+      "farming"
+    ],
+    [
+      161592098,
+      25,
+      "farming"
+    ],
+    [
+      161593018,
+      17,
+      "single"
+    ],
+    [
+      161593107,
+      17,
+      "single"
+    ],
+    [
+      161593196,
+      17,
+      "single"
+    ],
+    [
+      161594027,
+      25,
+      "single"
+    ],
+    [
+      161594116,
+      25,
+      "single"
+    ],
+    [
+      161594205,
+      25,
+      "single"
+    ],
+    [
+      161595036,
+      31,
+      "single"
+    ],
+    [
+      161595125,
+      31,
+      "single"
+    ],
+    [
+      161596045,
+      25,
+      "light"
+    ],
+    [
+      161596134,
+      25,
+      "light"
+    ],
+    [
+      161597054,
+      31,
+      "light"
+    ],
+    [
+      161597143,
+      31,
+      "light"
+    ]
+  ],
+  "diagnostic": [
+    [
+      161609000,
+      17,
+      "single"
+    ],
+    [
+      161609089,
+      17,
+      "single"
+    ],
+    [
+      161610009,
+      25,
+      "single"
+    ],
+    [
+      161610098,
+      25,
+      "single"
+    ],
+    [
+      161611018,
+      25,
+      "light"
+    ],
+    [
+      161611107,
+      25,
+      "light"
+    ],
+    [
+      161612027,
+      31,
+      "light"
+    ],
+    [
+      161612116,
+      31,
+      "light"
+    ]
+  ],
+  "final_seed_namespace": 163591000,
+  "workers": 8,
+  "batch": 8,
+  "budget_seconds": 28800,
+  "reward": "unchanged V5.9 escape-only",
+  "actor_schema": 1,
+  "observation_schema": 2,
+  "critic_schema": 1
+}

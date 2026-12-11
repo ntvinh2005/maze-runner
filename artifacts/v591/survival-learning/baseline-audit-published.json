@@ -1,0 +1,822 @@
+{
+  "checkpoints": {
+    "c2": "e5f6dd999d67d164e70580d9cf6b160f3dc72646c03121cb09f9a7f09461dc92",
+    "initial": "0ee488ba256f0a47c4f39f8a3905f517f26b685620fd764e510c3e04e922fc83",
+    "25k": "a192258338dc5579672cd535ca2338baba8df440a7d6310a2d0f87fc48ef8eaf",
+    "50k": "74b60528633490d1329624408a7ae9c26263175e6dad1793c457c8274fbf2a35",
+    "100k": "3b911f1d70db1241f2405ac80c7d11294abb263454b13018725ea193d8b5fcad",
+    "250k": "a0afca29bb64191ce74472c6664dfd3af2ea71ea9838cd4734904b4a0f1c4c1d"
+  },
+  "matched_light": {
+    "c2": {
+      "count": 8,
+      "full": 0,
+      "escape": 6,
+      "deaths": 20,
+      "delivery": 3,
+      "hit": 50
+    },
+    "initial": {
+      "count": 8,
+      "full": 0,
+      "escape": 4,
+      "deaths": 24,
+      "delivery": 3,
+      "hit": 62
+    },
+    "100k": {
+      "count": 8,
+      "full": 0,
+      "escape": 4,
+      "deaths": 30,
+      "delivery": 2,
+      "hit": 70
+    },
+    "250k": {
+      "count": 8,
+      "full": 0,
+      "escape": 4,
+      "deaths": 30,
+      "delivery": 3,
+      "hit": 68
+    }
+  },
+  "normal_light": {
+    "n": 95,
+    "deaths": 324,
+    "full": 1
+  },
+  "reset_assistance": {
+    "carrying": 16,
+    "assistance": 1
+  },
+  "normal_opportunities": {
+    "legal-pack": 15525,
+    "legal-give_food": 5,
+    "probability-pack": 10.653981118355748,
+    "probability-give_food": 0.00670878241049877,
+    "issued-pack": 9,
+    "issued-give_food": 0
+  },
+  "normal_executed": {
+    "pack": 9,
+    "give_food": 0
+  },
+  "replay": "artifacts\\v591\\recordings\\dev-31-light-rations-250k.json",
+  "plan_alignment": [
+    {
+      "tick": 138,
+      "nettle": "Board",
+      "sable": "Board"
+    },
+    {
+      "tick": 139,
+      "nettle": "Board",
+      "sable": "Board"
+    },
+    {
+      "tick": 140,
+      "nettle": "Board",
+      "sable": "Board"
+    },
+    {
+      "tick": 141,
+      "nettle": "Plant",
+      "sable": "Board"
+    },
+    {
+      "tick": 142,
+      "nettle": "Plant",
+      "sable": "Board"
+    },
+    {
+      "tick": 143,
+      "nettle": "Plant",
+      "sable": "Board"
+    }
+  ],
+  "death_windows": [
+    {
+      "runner": 3,
+      "tick": 191,
+      "first_detection": 16,
+      "first_attack": 90,
+      "attacks": [
+        {
+          "tick": 90,
+          "kind": "hit",
+          "runner": 3,
+          "creature": 0,
+          "cell": [
+            21,
+            19
+          ]
+        },
+        {
+          "tick": 191,
+          "kind": "hit",
+          "runner": 3,
+          "creature": 1,
+          "cell": [
+            15,
+            9
+          ]
+        }
+      ],
+      "observed_lethal_contacts": 1,
+      "window": [
+        {
+          "tick": 179,
+          "position": [
+            17,
+            11
+          ],
+          "health": 1,
+          "satiety": 98.35,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 2,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              17,
+              11
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 180,
+          "position": [
+            16,
+            11
+          ],
+          "health": 1,
+          "satiety": 98.11,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 1,
+            "tool": 0,
+            "speak": 6,
+            "vote": -1,
+            "aim": [
+              13,
+              11
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 181,
+          "position": [
+            15,
+            11
+          ],
+          "health": 1,
+          "satiety": 97.86,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 1,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              13,
+              11
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 182,
+          "position": [
+            14,
+            11
+          ],
+          "health": 1,
+          "satiety": 97.61,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 1,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              13,
+              11
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 183,
+          "position": [
+            13,
+            11
+          ],
+          "health": 1,
+          "satiety": 97.36,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 4,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 1,
+            "tool": 0,
+            "speak": 6,
+            "vote": -1,
+            "aim": [
+              13,
+              11
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 184,
+          "position": [
+            14,
+            11
+          ],
+          "health": 1,
+          "satiety": 97.11,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 2,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              10
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 185,
+          "position": [
+            15,
+            11
+          ],
+          "health": 1,
+          "satiety": 96.86,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 5,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 2,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              10
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 186,
+          "position": [
+            15,
+            10
+          ],
+          "health": 1,
+          "satiety": 96.61,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 4,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 10,
+            "vote": -1,
+            "aim": [
+              15,
+              10
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 187,
+          "position": [
+            15,
+            9
+          ],
+          "health": 1,
+          "satiety": 96.36,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              14,
+              9
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 188,
+          "position": [
+            15,
+            10
+          ],
+          "health": 1,
+          "satiety": 96.11,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 3,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              14,
+              9
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 189,
+          "position": [
+            15,
+            11
+          ],
+          "health": 1,
+          "satiety": 95.86,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 3,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 3,
+            "tool": 0,
+            "speak": 2,
+            "vote": -1,
+            "aim": [
+              14,
+              9
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 190,
+          "position": [
+            15,
+            10
+          ],
+          "health": 1,
+          "satiety": 95.61,
+          "stagger": 0,
+          "night": false,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              14,
+              9
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 191,
+          "position": [
+            15,
+            9
+          ],
+          "health": 0,
+          "satiety": 95.36,
+          "stagger": 3,
+          "night": false,
+          "ration": 0,
+          "danger": 0,
+          "chosen_goal": "Frontier",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              14,
+              9
+            ],
+            "boost": 0
+          }
+        }
+      ]
+    },
+    {
+      "runner": 1,
+      "tick": 309,
+      "first_detection": 54,
+      "first_attack": 54,
+      "attacks": [
+        {
+          "tick": 54,
+          "kind": "hit",
+          "runner": 1,
+          "creature": 0,
+          "cell": [
+            19,
+            21
+          ]
+        },
+        {
+          "tick": 297,
+          "kind": "hit",
+          "runner": 1,
+          "creature": 3,
+          "cell": [
+            19,
+            27
+          ]
+        },
+        {
+          "tick": 309,
+          "kind": "hit",
+          "runner": 1,
+          "creature": 3,
+          "cell": [
+            19,
+            25
+          ]
+        }
+      ],
+      "observed_lethal_contacts": 2,
+      "window": [
+        {
+          "tick": 297,
+          "position": [
+            19,
+            27
+          ],
+          "health": 1,
+          "satiety": 69.48,
+          "stagger": 3,
+          "night": true,
+          "ration": 0,
+          "danger": 0,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 3,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 298,
+          "position": [
+            19,
+            27
+          ],
+          "health": 1,
+          "satiety": 69.33,
+          "stagger": 2,
+          "night": true,
+          "ration": 0,
+          "danger": 0,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 1,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 299,
+          "position": [
+            19,
+            27
+          ],
+          "health": 1,
+          "satiety": 69.18,
+          "stagger": 1,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 300,
+          "position": [
+            19,
+            27
+          ],
+          "health": 1,
+          "satiety": 69.03,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 301,
+          "position": [
+            19,
+            26
+          ],
+          "health": 1,
+          "satiety": 68.79,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 302,
+          "position": [
+            19,
+            25
+          ],
+          "health": 1,
+          "satiety": 68.54,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 3,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 5,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 303,
+          "position": [
+            19,
+            26
+          ],
+          "health": 1,
+          "satiety": 68.29,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 3,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 304,
+          "position": [
+            19,
+            26
+          ],
+          "health": 1,
+          "satiety": 68.14,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 1,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 305,
+          "position": [
+            19,
+            25
+          ],
+          "health": 1,
+          "satiety": 67.89,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 4,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 306,
+          "position": [
+            19,
+            25
+          ],
+          "health": 1,
+          "satiety": 67.74,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 2,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 307,
+          "position": [
+            19,
+            25
+          ],
+          "health": 1,
+          "satiety": 67.59,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 5,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 308,
+          "position": [
+            19,
+            25
+          ],
+          "health": 1,
+          "satiety": 67.44,
+          "stagger": 0,
+          "night": true,
+          "ration": 0,
+          "danger": 1,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        },
+        {
+          "tick": 309,
+          "position": [
+            19,
+            25
+          ],
+          "health": 0,
+          "satiety": 67.29,
+          "stagger": 3,
+          "night": true,
+          "ration": 0,
+          "danger": 0,
+          "chosen_goal": "Board",
+          "action": {
+            "move": 0,
+            "tool": 0,
+            "speak": 0,
+            "vote": -1,
+            "aim": [
+              15,
+              15
+            ],
+            "boost": 0
+          }
+        }
+      ]
+    }
+  ]
+}

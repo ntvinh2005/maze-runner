@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "checkpoint": "artifacts\\v591\\continuation\\stage-b.250000.pt",
+  "horizon": 96,
+  "estimator": "matched forced first tool; frozen autonomous tail",
+  "truncated_return": "no terminal bonus and no bootstrap; partial discounted return",
+  "rows": [
+    {
+      "family": "pantry",
+      "reached": null,
+      "size": 17,
+      "preset": "farming",
+      "seed": 161613003,
+      "prefix": 46,
+      "wall_seconds": 2.750127200008137
+    },
+    {
+      "family": "assistance",
+      "reached": "assistance",
+      "size": 31,
+      "preset": "light",
+      "seed": 70100674,
+      "prefix": 270,
+      "actor": 1,
+      "recipient": 2,
+      "matched": {
+        "no-tool": {
+          "horizons": {
+            "12": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.006159597164279267,
+              "terminal": false
+            },
+            "32": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.016262670575728087,
+              "terminal": false
+            },
+            "64": {
+              "alive": 2,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -1.9593295131191724,
+              "terminal": false
+            },
+            "96": {
+              "alive": 2,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -1.9745834909641526,
+              "terminal": false
+            }
+          },
+          "events": [
+            {
+              "tick": 271,
+              "kind": "eat",
+              "runner": 1,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 89.93
+            },
+            {
+              "tick": 273,
+              "kind": "eat",
+              "runner": 1,
+              "cell": [
+                15,
+                13
+              ],
+              "source": "eat_ration",
+              "after": 100.0
+            },
+            {
+              "tick": 275,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 89.68
+            },
+            {
+              "tick": 276,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 277,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 278,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 279,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 280,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 281,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 282,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 283,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 308,
+              "kind": "eliminated",
+              "runner": 1,
+              "cell": [
+                21,
+                13
+              ]
+            }
+          ],
+          "initial_head_probability": {
+            "('none', None)": 0.44905033707618713,
+            "('eat_ration', None)": 0.4132766127586365,
+            "('eat_store', None)": 0.13593459129333496,
+            "('give_food', 2)": 0.0017383144004270434
+          },
+          "terminal": false
+        },
+        "give_food": {
+          "horizons": {
+            "12": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.006159597164279267,
+              "terminal": false
+            },
+            "32": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.016262670575728087,
+              "terminal": false
+            },
+            "64": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.03201292189633778,
+              "terminal": false
+            },
+            "96": {
+              "alive": 3,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.04726689974131796,
+              "terminal": false
+            }
+          },
+          "events": [
+            {
+              "tick": 270,
+              "kind": "give_food",
+              "runner": 1,
+              "receiver": 2,
+              "cell": [
+                15,
+                15
+              ]
+            },
+            {
+              "tick": 271,
+              "kind": "eat",
+              "runner": 1,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 89.93
+            },
+            {
+              "tick": 275,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                16
+              ],
+              "source": "eat_ration",
+              "after": 89.78
+            },
+            {
+              "tick": 285,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 289,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 290,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 291,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 294,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 296,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 298,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 301,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 303,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 308,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 309,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                15,
+                15
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            }
+          ],
+          "initial_head_probability": {
+            "('none', None)": 0.44905033707618713,
+            "('eat_ration', None)": 0.4132766127586365,
+            "('eat_store', None)": 0.13593459129333496,
+            "('give_food', 2)": 0.0017383144004270434
+          },
+          "terminal": false
+        }
+      },
+      "wall_seconds": 87.24144679997698
+    }
+  ]
+}

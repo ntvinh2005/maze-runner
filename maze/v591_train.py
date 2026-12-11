@@ -69,7 +69,13 @@ def rollout(job):
     actor=FactorPolicy()
     actor.load_state_dict(weights)
     actor.eval()
-    rules=setup591(preset,size)
+    experiment=config.get("experiment")
+    critic_kind=config.get("critic_schema","aggregate-1")
+    if experiment:
+        from .v591_survival import survival_rules, value_input
+        rules=survival_rules(size,preset)
+    else:
+        rules=setup591(preset,size)
     controller=None
     opponent="static"
     if config["stage"]=="d":
@@ -77,11 +83,16 @@ def rollout(job):
         opponent="geometry57" if seed%2 else "timed57"
         controller=controller_for(opponent)
     session=Session591(rules,seed,"born-learned",model=actor,training=True,
-                       interval=config["interval"],temperature=config["temperature"],audit=True)
+                       interval=config["interval"],temperature=config["temperature"],audit=True,
+                       experiment=experiment)
     prefix=0
     reset_kind=None
+    prefix_prepared=0
     if reset:
-        if reset=="mission" or reset is True:
+        if experiment:
+            from .v591_resets import survival_prefix
+            parent,prefix,reset_kind,prefix_prepared=survival_prefix(rules,seed,deadline,reset)
+        elif reset=="mission" or reset is True:
             parent,prefix=establish_reset(rules,seed,deadline)
             if parent is not None:
                 reset_kind="open" if parent.world.opened else "carrier"
@@ -102,6 +113,7 @@ def rollout(job):
     states=[]
     rewards=[]
     samples=[]
+    joint=Counter()
     limit=config["limit"]
     while not w.done and (not limit or w.tick-start<limit) and (
             deadline is None or perf_counter()<deadline):
@@ -111,18 +123,27 @@ def rollout(job):
             if w.opportunity:
                 choices=w.options()
                 w.edit(choices[controller(w,choices,session.admin_rng)],choices)
-        states.append(critic_input(w))
+        states.append(value_input(session,critic_kind) if experiment else critic_input(w))
         actions,_=session.actions(actor,None,"learned","scripted",None,"none")
         now=perf_counter_ns()
         profile["actor_and_routes"]+=now-stamp
         for i,m in enumerate(session.minds):
             if w.active(i) and m.trace591:
                 samples.append((w.tick-start,m.trace591))
+        if experiment:
+            selected=Counter(m.selected_task_id for i,m in enumerate(session.minds)
+                             if w.active(i) and m.selected_task_id is not None)
+            previous_positions=w.positions.copy() if selected else ()
         w.step5(actions)
+        if experiment and selected:
+            for i,mind in enumerate(session.minds):
+                task=mind.selected_task_id
+                if task is not None and selected[task]>1 and w.positions[i]!=previous_positions[i]:
+                    joint[task]+=1
         reward,_=loyal_reward(w,session.before)
         rewards.append(reward)
         profile["world_step"]+=perf_counter_ns()-now
-    states.append(critic_input(w))
+    states.append(value_input(session,critic_kind) if experiment else critic_input(w))
     sums=Counter()
     for mind in session.minds:
         sums.update(mind.option_counts)
@@ -132,6 +153,7 @@ def rollout(job):
                 seed=seed,size=size,preset=preset,full=all(w.escaped),escaped=sum(w.escaped),
                 deaths=sum(h<=0 for h in w.health),opened=w.opened,seconds=perf_counter()-started,
                 reset=reset_kind,requested_reset=reset or None,prefix_ticks=prefix,origin=start,
+                prefix_prepared=prefix_prepared,joint_tasks=dict(joint),
                 opponent=opponent,counts=dict(sums),
                 executed={k:tail[k] for k in ("pack","give_food","board_read","board_publish","eat","recovered")},
                 starvation_ticks=w.metrics.get("hungry_ticks",0)-initial_starvation,coverage=w.results()["coverage"],
@@ -171,6 +193,18 @@ def optimize(actor,critic,optimizer,episodes,rng,cfg):
     adv=(adv-adv.mean())/(adv.std()+1e-6)
     updates=0
     results=[]
+    if cfg.get("experiment"):
+        with torch.no_grad():
+            predicted=critic(states).flatten()
+            error=targets-predicted
+            diagnostics=dict(value_mse=float(error.square().mean()),
+                             explained_variance=float(1-error.var(unbiased=False)/
+                                                      targets.var(unbiased=False).clamp_min(.0001)))
+            for lam in (.99,.995,.999):
+                alternate=[trajectory(ep,critic,cfg["gamma"],lam)[1] for ep in episodes if ep["ticks"]]
+                diagnostics["adv_variance_"+str(lam)]=float((np.concatenate(alternate)-predicted.numpy()).var())
+    else:
+        diagnostics={}
     for _ in range(cfg["epochs"]):
         indices=rng.permutation(len(rows))
         for i in range(0,len(indices),cfg["minibatch"]):
@@ -208,7 +242,7 @@ def optimize(actor,critic,optimizer,episodes,rng,cfg):
             optimizer.step()
             updates+=1
             results.append([float(policy.detach()),float(value.detach()),float(entropy.detach().mean())])
-    return updates,dict(zip(("policy","value","entropy"),map(float,np.mean(results,axis=0))))
+    return updates,{**dict(zip(("policy","value","entropy"),map(float,np.mean(results,axis=0)))),**diagnostics}
 
 
 def reset_at(index,stage,every):

@@ -1,0 +1,53 @@
+{
+  "corrected": true,
+  "metrics": [
+    [
+      {
+        "n": 8,
+        "full": 1,
+        "escape": 16,
+        "delivery": 7,
+        "death": 10
+      },
+      {
+        "n": 8,
+        "full": 1,
+        "escape": 18,
+        "delivery": 8,
+        "death": 9
+      }
+    ],
+    [
+      {
+        "n": 8,
+        "full": 0,
+        "escape": 15,
+        "delivery": 5,
+        "death": 21
+      },
+      {
+        "n": 8,
+        "full": 0,
+        "escape": 13,
+        "delivery": 5,
+        "death": 23
+      }
+    ],
+    [
+      {
+        "n": 8,
+        "full": 0,
+        "escape": 13,
+        "delivery": 5,
+        "death": 16
+      },
+      {
+        "n": 8,
+        "full": 0,
+        "escape": 14,
+        "delivery": 6,
+        "death": 17
+      }
+    ]
+  ]
+}

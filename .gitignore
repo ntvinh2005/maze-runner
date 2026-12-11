@@ -55,3 +55,14 @@ artifacts/v591/continuation/stop-training
 artifacts/v591/continuation/transition-smoke.json
 artifacts/v591/continuation/stage-b.json
 artifacts/v591/continuation/dev-expanded.json
+
+# Live local survival-learning artifacts. Publication snapshots are explicit.
+artifacts/v591/survival-learning/*.pid
+artifacts/v591/survival-learning/*.log
+artifacts/v591/survival-learning/*.tmp
+artifacts/v591/survival-learning/*.json
+!artifacts/v591/survival-learning/*-published.json
+artifacts/v591/survival-learning/writer.lock
+artifacts/v591/survival-learning/stop-training
+artifacts/v591/survival-learning/smoke/
+artifacts/v591/survival-learning/learning-curves.csv

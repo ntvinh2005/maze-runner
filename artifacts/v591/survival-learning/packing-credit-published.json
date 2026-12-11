@@ -1,0 +1,377 @@
+{
+  "schema": 1,
+  "checkpoint": "artifacts\\v591\\continuation\\stage-b.250000.pt",
+  "horizon": 96,
+  "estimator": "matched forced first tool; frozen autonomous tail",
+  "truncated_return": "no terminal bonus and no bootstrap; partial discounted return",
+  "rows": [
+    {
+      "family": "pantry",
+      "reached": "pantry",
+      "size": 17,
+      "preset": "farming",
+      "seed": 106591000,
+      "prefix": 21,
+      "actor": 3,
+      "recipient": null,
+      "matched": {
+        "no-tool": {
+          "horizons": {
+            "12": {
+              "alive": 5,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.013114526929440743,
+              "terminal": false
+            },
+            "32": {
+              "alive": 5,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.034625191473047434,
+              "terminal": false
+            },
+            "64": {
+              "alive": 5,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.06815938041115872,
+              "terminal": false
+            },
+            "96": {
+              "alive": 5,
+              "escaped": 3,
+              "opened": true,
+              "discounted_return": 5.863590275866251,
+              "terminal": false
+            }
+          },
+          "events": [
+            {
+              "tick": 47,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 60,
+              "kind": "eat",
+              "runner": 0,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 61,
+              "kind": "eat",
+              "runner": 0,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 96,
+              "kind": "eat",
+              "runner": 0,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 96,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 97,
+              "kind": "eat",
+              "runner": 0,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 98,
+              "kind": "eat",
+              "runner": 0,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 99,
+              "kind": "exit_unlocked",
+              "runner": 1,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 99,
+              "kind": "escape",
+              "runner": 1,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 111,
+              "kind": "escape",
+              "runner": 3,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 113,
+              "kind": "escape",
+              "runner": 4,
+              "cell": [
+                2,
+                10
+              ]
+            }
+          ],
+          "initial_head_probability": {
+            "('none', None)": 0.8470830917358398,
+            "('eat_store', None)": 0.15286971628665924,
+            "('pack', None)": 4.717605042969808e-05
+          },
+          "terminal": false
+        },
+        "pack": {
+          "horizons": {
+            "12": {
+              "alive": 5,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.013114526929440743,
+              "terminal": false
+            },
+            "32": {
+              "alive": 5,
+              "escaped": 0,
+              "opened": false,
+              "discounted_return": -0.034625191473047434,
+              "terminal": false
+            },
+            "64": {
+              "alive": 5,
+              "escaped": 1,
+              "opened": true,
+              "discounted_return": 2.305101039954505,
+              "terminal": false
+            },
+            "85": {
+              "alive": 5,
+              "escaped": 5,
+              "opened": true,
+              "discounted_return": 18.880869565074505,
+              "terminal": true
+            }
+          },
+          "events": [
+            {
+              "tick": 21,
+              "kind": "pack",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ]
+            },
+            {
+              "tick": 26,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                4
+              ],
+              "source": "eat_ration",
+              "after": 100.0
+            },
+            {
+              "tick": 47,
+              "kind": "eat",
+              "runner": 2,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 59,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 60,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 61,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 62,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 63,
+              "kind": "eat",
+              "runner": 3,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 73,
+              "kind": "exit_unlocked",
+              "runner": 0,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 73,
+              "kind": "escape",
+              "runner": 0,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 89,
+              "kind": "escape",
+              "runner": 2,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 93,
+              "kind": "eat",
+              "runner": 4,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 94,
+              "kind": "eat",
+              "runner": 4,
+              "cell": [
+                8,
+                8
+              ],
+              "source": "eat_store",
+              "after": 100.0
+            },
+            {
+              "tick": 97,
+              "kind": "escape",
+              "runner": 3,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 103,
+              "kind": "escape",
+              "runner": 1,
+              "cell": [
+                2,
+                10
+              ]
+            },
+            {
+              "tick": 105,
+              "kind": "escape",
+              "runner": 4,
+              "cell": [
+                2,
+                10
+              ]
+            }
+          ],
+          "initial_head_probability": {
+            "('none', None)": 0.8470830917358398,
+            "('eat_store', None)": 0.15286971628665924,
+            "('pack', None)": 4.717605042969808e-05
+          },
+          "terminal": true
+        }
+      },
+      "wall_seconds": 20.302517000003718
+    }
+  ]
+}
