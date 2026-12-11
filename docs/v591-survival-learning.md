@@ -78,3 +78,12 @@ The selected aggregate pilot improved individual escapes mainly in Single. The 3
 The 272 continuation training episodes after the aggregate pilot contained two food transfers and two task IDs with movement while both participants selected the same task. None of the sampled or greedy development arms transferred food. This is training evidence of action occurrence. The study did not establish useful cooperation across layouts. All 19 newly requested assistance resets across the pilot arms and continuation failed to reach the stricter condition, so assistance coverage remained a bottleneck.
 
 The three saved states are `aggregate.pt`, `rich.pt` and `selected.pt` under `artifacts/v591/survival-learning/`. The final manifests, per-layout development outputs, gate result and cohort curves are saved with the `-published` suffix. The three checkpoint file hashes were verified against their manifests. The aggregate pilot remains the best measured experimental survival checkpoint in this run.
+
+### Matched Single-creature replay
+
+Development seed 161594027 uses the same 25 × 25 Single rules, selected tactical executor, accepted-task observations and sampled execution for both recordings. The frozen 253K actor repeatedly regains the key and ends with zero escapes and three survivors. The 273,537-tick aggregate pilot opens the door at tick 296 and finishes with four escapes and four survivors. The policy recorded no explicit joint-task movement on this seed. This is a selected mission improvement, with no claim of a cooperation mechanism or a result on the official Light preset. Both files were reconstructed and loaded in the Arena at tick 290.
+
+- `artifacts/v591/recordings/survival-single-pilot-273k.json`
+- `artifacts/v591/recordings/survival-single-baseline-273k.json`
+
+To reproduce, call `maze.v591.match` with seed 161594027, `survival_rules(25,"single")`, sampling enabled and the `experiment` settings from `aggregate.pt` in both arms. Use `stage-b.250000.pt` for the frozen actor and `aggregate.pt` for the learned actor. Set `discovery_log=True` when recording for the Arena.
