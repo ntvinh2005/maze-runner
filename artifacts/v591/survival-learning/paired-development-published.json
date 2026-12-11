@@ -1,0 +1,638 @@
+{
+  "aggregate": [
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": -1
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": -0.5,
+      "interval": [
+        -1.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 1,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 2
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 8,
+      "death_delta": -1
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": -2
+    },
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 1
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 2
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 2
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 2,
+      "death_delta": 0
+    }
+  ],
+  "rich": [
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.5,
+      "interval": [
+        0.0,
+        1.0
+      ],
+      "gained": 1,
+      "lost": 0,
+      "extra_escapes": 3,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 7
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": -2
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": -1
+    },
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 3,
+      "death_delta": -1
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": -1,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 1
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    }
+  ],
+  "selected": [
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": -4,
+      "death_delta": 4
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.5,
+      "interval": [
+        0.0,
+        1.0
+      ],
+      "gained": 1,
+      "lost": 0,
+      "extra_escapes": 3,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": 1
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 2,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "sampled",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 3,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.5,
+      "interval": [
+        0.0,
+        1.0
+      ],
+      "gained": 1,
+      "lost": 0,
+      "extra_escapes": 2,
+      "death_delta": 0
+    },
+    {
+      "size": 17,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 1,
+      "death_delta": -1
+    },
+    {
+      "size": 25,
+      "preset": "farming",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.5,
+      "interval": [
+        0.0,
+        1.0
+      ],
+      "gained": 1,
+      "lost": 0,
+      "extra_escapes": 4,
+      "death_delta": 0
+    },
+    {
+      "size": 25,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 0,
+      "death_delta": 5
+    },
+    {
+      "size": 25,
+      "preset": "single",
+      "pairs": 3,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 5,
+      "death_delta": 4
+    },
+    {
+      "size": 31,
+      "preset": "light",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 2,
+      "death_delta": 1
+    },
+    {
+      "size": 31,
+      "preset": "single",
+      "pairs": 2,
+      "mode": "greedy",
+      "delta": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ],
+      "gained": 0,
+      "lost": 0,
+      "extra_escapes": 4,
+      "death_delta": 0
+    }
+  ]
+}

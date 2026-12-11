@@ -59,3 +59,22 @@ The ranking leaves all three historical actor checkpoints untouched. The confirm
 The first live aggregate-critic batch inherited the 253,215-tick actor, critic, optimizer and RNGs. It saved at 256,449 ticks and 3,276 cumulative updates, adding 3,234 on-policy ticks and 41 updates at 31.4 ticks/s. Three of eight episodes reached full escape, all in Farming. The Single creature episodes added successful key deliveries, with no full escape in this batch. These are training outcomes. No candidate was selected or evaluated at this point.
 
 `aggregate-start-published.pt` and its hash manifest capture this first batch independently of the live `aggregate.pt` writer. `frozen-development-published.json` contains the 32 completed evaluation runs of the 253K initialization under the selected tactical and observation conditions. It remains separate from actor training outcomes.
+
+## Overnight outcome
+
+The overnight process completed its midpoint evaluation and exited without error. The selected run stopped at 375,139 cumulative ticks and 4,652 optimizer updates. Its ancestry added 121,924 on-policy ticks and 1,417 updates from the 253,215-tick parent in 57 minutes of trainer time. The rich-critic comparison used another 20,249 ticks on its own branch. Total elapsed time including the frozen comparisons and development evaluations was approximately 87 minutes.
+
+On the 12 matched Single and Light development layouts, sampled execution gave these outcomes.
+
+| Checkpoint | Full escapes | Individual escapes | Deaths | Key deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen 253,215 | 0 | 15 | 27 | 5 |
+| Aggregate critic, 273,537 | 0 | 24 | 26 | 7 |
+| Rich critic, 273,464 | 0 | 16 | 31 | 6 |
+| Aggregate continuation, 375,139 | 0 | 17 | 34 | 7 |
+
+The selected aggregate pilot improved individual escapes mainly in Single. The 375K continuation lost much of that gain. On the four official Light development layouts, the sampled 375K policy recorded one individual escape and one key delivery, with 16 deaths out of 20 inhabitants. No evaluated arm completed a full-team Light escape. The continuation gate closed, leaving the 500K stage and the fresh final qualification panel unused. A0 remains champion.
+
+The 272 continuation training episodes after the aggregate pilot contained two food transfers and two task IDs with movement while both participants selected the same task. None of the sampled or greedy development arms transferred food. This is training evidence of action occurrence. The study did not establish useful cooperation across layouts. All 19 newly requested assistance resets across the pilot arms and continuation failed to reach the stricter condition, so assistance coverage remained a bottleneck.
+
+The three saved states are `aggregate.pt`, `rich.pt` and `selected.pt` under `artifacts/v591/survival-learning/`. The final manifests, per-layout development outputs, gate result and cohort curves are saved with the `-published` suffix. The three checkpoint file hashes were verified against their manifests. The aggregate pilot remains the best measured experimental survival checkpoint in this run.

@@ -1,0 +1,31 @@
+{
+  "phase": "not-qualified",
+  "pid": 336088,
+  "criteria": "paired survival progress and retained Farming",
+  "baseline": {
+    "n": 12,
+    "full": 0,
+    "escape": 15,
+    "delivery": 5,
+    "death": 27
+  },
+  "arms": {
+    "aggregate": {
+      "n": 12,
+      "full": 0,
+      "escape": 24,
+      "delivery": 7,
+      "death": 26
+    },
+    "rich": {
+      "n": 12,
+      "full": 0,
+      "escape": 16,
+      "delivery": 6,
+      "death": 31
+    }
+  },
+  "selected": "aggregate",
+  "checkpoint": "artifacts\\v591\\survival-learning\\aggregate.pt",
+  "accuracy": "shared team GAE, no contribution estimator"
+}
