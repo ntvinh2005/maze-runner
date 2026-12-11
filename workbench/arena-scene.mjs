@@ -97,7 +97,21 @@ export class Scene {
     this.routeChanges=replay.frames.flatMap((frame,i)=>(frame.strategy?.reroutes??[])
       .filter(event=>event.old_route&&event.new_route).map(event=>({...event,tick:i+1})));
     this.phaseEvents=replay.events.filter(e=>["gates_closed","gates_open"].includes(e.kind));
-    this.cuts=replay.events.filter(e=>["detect","key_discovered","key_acquired","exit_discovered","gates_closed","shift","eliminated","team_escape","patrol_hit","hold","key_refused","key_flagged","pursuit_burst"].includes(e.kind));
+    const priority={exit_unlocked:10,escape:9,team_escape:9,exposure:9,key_acquired:8,hold:8,
+      give_food:8,shift:8,eliminated:8,hit:7,detect:7,pursuit_burst:7,exit_discovered:6,
+      key_discovered:6,task_complete:5,speech:4,gates_closed:4,gates_open:4};
+    this.cuts=[];
+    for(const event of replay.events){
+      const value=priority[event.kind];
+      if(!value||event.kind==="speech"&&!["TASK_ACCEPT","FOOD_REQUEST","EXIT_FOUND"].includes(event.type))continue;
+      const last=this.cuts.at(-1);
+      if(last&&event.tick-last.tick<4){
+        if(event.tick===last.tick&&value>priority[last.kind])this.cuts[this.cuts.length-1]=event;
+        continue;
+      }
+      if(last&&event.tick-last.tick<7&&value<=priority[last.kind])continue;
+      this.cuts.push(event);
+    }
     this.bursts=new Map(replay.events.filter(e=>e.kind==="pursuit_burst").map(e=>[e.tick+":"+e.creature,e]));
     this.transitions=replay.events.filter(e=>["escape","hit","patrol_hit","eliminated","runner_eliminated","radio","sprint","hold","warning"].includes(e.kind));
     this.activities=replay.events.filter(e=>["plant","tend","harvest","eat","give_food","pack"].includes(e.kind));
@@ -106,7 +120,7 @@ export class Scene {
     this.spawnMarks=replay.events.filter(e=>e.kind==="spawn");
     this.build();
     this.runners=replay.initial.positions.map((_,i)=>runner(this.world,replay.characters?.[i]?.color??COLORS[i]));
-    if([52,57,58,581].includes(replay.schema))for(const cat of this.runners){
+    if([52,57,58,581,59].includes(replay.schema))for(const cat of this.runners){
       cat.ration=mesh(unit,mat("#d7b27a"),cat.body,.125,.23,-.04,.15,.13,.15,false);
     }
     this.keys=(replay.initial.access_keys??[null]).map(()=>keyDevice(this.world));
@@ -251,8 +265,13 @@ export class Scene {
         const at=point(p,c);mesh(unit,mat("#ba9b62"),world,at.x,.013,at.z,.49,.026,.49);
       }
     }
-    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,![52,57,58,581].includes(r.schema));
-    if([52,57,58,581].includes(r.schema))this.plots=community(world,r.layout,c);
+    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,![52,57,58,581,59].includes(r.schema));
+    if([52,57,58,581,59].includes(r.schema))this.plots=community(world,r.layout,c);
+    if(r.rules.shared_board){
+      mesh(unit,mat("#765d44"),world,.24,.38,.34,.08,.76,.07);
+      mesh(unit,mat("#37595b"),world,.02,.57,.34,.55,.38,.06);
+      mesh(unit,mat("#a7b89c"),world,.02,.59,.302,.38,.23,.02);
+    }
     this.traceMat=new T.MeshBasicMaterial({color:"#b5b5de",wireframe:true,transparent:true,opacity:.8});
     this.trace=mesh(unit,this.traceMat,world,0,0,0,1.025,wallHeight+0.045,1.025,false);
     this.trace.visible=false;
@@ -490,7 +509,7 @@ export class Scene {
       this.camp.flame.scale.y=.26+Math.sin(animate*8)*.05;
       this.camp.lamp.intensity=this.quality==="low"?0:lerp(.6,3.8,night);
     }
-    const focus=mode==="director"?this.cuts.findLast(e=>e.tick<=t+.5&&t-e.tick<7):null;
+    const focus=mode==="director"?this.cuts.findLast(e=>e.tick<=t&&t-e.tick<9):null;
     const directedRunner=["detect","patrol_hit","hold"].includes(focus?.kind);
     const focusedBeast=directedRunner?this.creatures.get(focus.creature??focus.patrol)?.root:null;
     const target=directedRunner?null:focus?.closed??focus?.cell;
@@ -500,7 +519,7 @@ export class Scene {
       this.trace.scale.y=height;
       this.traceMat.opacity=.44+.27*Math.sin(animate*7)**2;
     }
-    if((mode==="farm"||mode==="shelter")&&[52,57,58,581].includes(r.schema)){
+    if((mode==="farm"||mode==="shelter")&&[52,57,58,581,59].includes(r.schema)){
       const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):
         a.activity?.[observer]==="sleep"?a.positions[observer]:r.layout.beds[0];
       const target=point(tile,this.center,.08);

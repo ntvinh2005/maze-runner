@@ -64,6 +64,8 @@ class Rules52(Rules5):
     measure_creatures: bool = False
     training_modules: bool = False
 
+    allowed_economies = ("legacy", "balanced")
+
     def __post_init__(self):
         super().__post_init__()
         if (self.food or not 0<=self.initial_food<=self.storage_limit or self.storage_limit<1 or self.initial_seeds<0 or
@@ -72,7 +74,7 @@ class Rules52(Rules5):
                 not 0<self.meal<=100 or not 0<=self.initial_satiety<=100 or not 0<=self.initial_energy<=100 or
                 min(self.awake_hunger,self.sleep_hunger,self.awake_energy,self.movement_energy,
                     self.movement_hunger,self.farming_energy,self.climbing_energy,self.holding_energy)<0
-                or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in ("legacy","balanced")
+                or min(self.sleep_recovery,self.rest_recovery)<=0 or self.economy not in self.allowed_economies
                 or self.access_keys not in (1,2) or self.predator not in ("classic","coverage","branches","burst","combined")
                 or self.predator_cooldown<6):
             raise ValueError("Invalid survival economy or night pursuit rules")
@@ -303,7 +305,7 @@ class World52(World5):
             super().act(i,tool)
             if self.rules.needs and kind in ("climb","hold"):
                 cost=self.rules.climbing_energy if kind=="climb" else self.rules.holding_energy
-                self.energy[i]=max(0,self.energy[i]-cost)
+                self.change_energy(i,-cost,kind)
             return
         cell=self.positions[i]
         if kind in ("rest","sleep","wake"):
@@ -353,7 +355,7 @@ class World52(World5):
         else:
             return
         self.metrics["farm_ticks"]+=1
-        self.energy[i]=max(0,self.energy[i]-self.rules.farming_energy)
+        self.change_energy(i,-self.rules.farming_energy,"farm")
         if kind!="harvest":
             self.event(kind,runner=i,cell=c.cell,plot=j)
 
@@ -398,6 +400,13 @@ class World52(World5):
             self.search_arrivals.clear()
             self.bursts.clear()
 
+    def change_energy(self,i,amount,cause):
+        self.energy[i]=min(100,max(0,self.energy[i]+amount))
+
+    def awake_cost(self,i,steps):
+        scale=self.rules.passive_scale
+        self.energy[i]=max(0,self.energy[i]-scale*self.rules.awake_energy-steps*self.rules.movement_energy)
+
     def advance_needs(self):
         if not self.rules.needs:
             return
@@ -425,9 +434,9 @@ class World52(World5):
             if sleeping or resting:
                 self.metrics["sleep_ticks" if sleeping else "rest_ticks"]+=1
                 recovery=self.rules.sleep_recovery if sleeping else self.rules.rest_recovery
-                self.energy[i]=min(100,self.energy[i]+recovery)
+                self.change_energy(i,recovery,age)
             else:
-                self.energy[i]=max(0,self.energy[i]-scale*self.rules.awake_energy-steps*self.rules.movement_energy)
+                self.awake_cost(i,steps)
             fatigue=self.energy[i]<(10 if self.exhausted[i] else .01)
             hunger=self.satiety[i]<.01
             if fatigue and not self.exhausted[i]:

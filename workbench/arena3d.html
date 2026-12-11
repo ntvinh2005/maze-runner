@@ -74,9 +74,21 @@
       <button id="play" class="primary" aria-label="Play replay" title="Play or pause (Space)">▶</button>
       <button id="step" aria-label="Advance one tick" title="Advance one tick">▸|</button>
       <label class="progress"><span class="sr">Simulation tick</span><input id="timeline" type="range" min="0" value="0" max="0" step="1"><output id="tick">00 / 00</output></label>
+      <button id="daily-debrief" title="Open Daily Debrief" hidden>Debrief</button>
+      <label id="daily-mode-label" hidden><span class="sr">Debrief auto-pause</span><select id="daily-mode"><option value="dawn" selected>Dawn reports</option><option value="sunset">Sunset reports</option><option value="both">Sunset and dawn</option><option value="off">Reports on demand</option></select></label>
       <select id="speed" aria-label="Playback speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
     </section>
   </main>
+  <dialog id="daily-report" aria-labelledby="debrief-title">
+    <header><div><p class="debrief-period"></p><h2 id="debrief-title">Daily Debrief</h2></div><button type="button" data-report-close aria-label="Close debrief">×</button></header>
+    <nav class="debrief-tabs" role="tablist" aria-label="Report subjects"></nav>
+    <div class="debrief-body" role="tabpanel"></div>
+    <footer>
+      <div class="debrief-history"><button type="button" data-report-previous>Previous report</button><button type="button" data-report-next>Next report</button>
+      <label><input type="checkbox" data-report-scope> Cumulative</label></div>
+      <button type="button" class="primary" data-report-close>Continue</button>
+    </footer>
+  </dialog>
   <dialog id="match">
     <form id="matchup">
       <header><div><div class="eyebrow">Expedition setup</div><h2>New match</h2></div><button type="button" id="dismiss" aria-label="Close setup">×</button></header>
@@ -89,12 +101,12 @@
         <label id="wall-budget-row" hidden>Wall budget<select id="wall-budget" name="admin_budget"><option value="3">3 swap units</option><option value="6" selected>6 swap units</option><option value="8">8 swap units</option></select></label>
         <label id="saboteur-row" hidden>Saboteur policy<select name="saboteur" id="saboteur"></select></label>
         <label id="reveal-row" hidden>Role display<select name="reveal" id="reveal"><option value="marked">Marked · Red Warden indicator</option><option value="mystery">Mystery · Reveal on exposure or at the end</option><option value="director">Director · Role and details from the start</option></select></label>
-        <label>Layout<select name="size"><option value="31">31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
+        <label>Layout<select name="size" id="map-size"><option value="51" hidden>51 × 51 · Expedition world</option><option value="41" hidden>41 × 41 · Outer expedition</option><option value="31" selected>31 × 31 · Full labyrinth</option><option value="25">25 × 25 · Compact labyrinth</option><option value="17">17 × 17 · Training sector</option></select></label>
         <label>Creatures<select name="difficulty"><option value="standard">Standard patrols</option><option value="calm">No creatures</option><option value="hunt">Heavy patrols</option></select></label>
         <label id="survival-preset-row">Survival scenario<select name="preset" id="survival-preset"><option value="light">Light survival</option><option value="navigation">Navigation</option><option value="needs">Needs without farming</option><option value="farming">Calm farming</option><option value="standard">Standard nights</option><option value="strong-night">Strong nights</option><option value="integrated">Integrated survival</option><option value="predator-night">Predator night · experimental</option></select></label>
         <label id="predator-row" hidden>Night creature behavior<select name="predator"><option value="branches">Search nearby branches</option><option value="coverage">Patrol memory</option><option value="burst">Short pursuit burst</option><option value="combined">Combined experiment</option></select></label>
         <label class="check" id="module-row" hidden><input type="checkbox" name="training_modules"> Training wall modules · experimental</label>
-        <label id="economy-row">Survival economy<select name="economy" id="economy"><option value="balanced">Balanced · V5.2.1</option><option value="legacy">Legacy · V5.2</option></select></label>
+        <label id="economy-row">Survival economy<select name="economy" id="economy"><option value="activity-based">Activity-based · V5.9</option><option value="balanced" selected>Balanced · V5.2.1</option><option value="legacy">Legacy · V5.2</option></select></label>
         <label>Scenario seed<input name="seed" type="number" min="0" max="2147483647" value="8104" required></label>
         <label>Day length<select name="schedule"><option value="standard">48 daylight + 24 night</option><option value="long">60 daylight + 24 night</option></select></label>
         <label>Graphics<select name="quality" id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="flat">2D fallback</option></select></label>
@@ -102,6 +114,7 @@
         <label class="check"><input type="checkbox" name="food"> Enable shared food supply</label>
         <label class="check" id="voice-row"><input type="checkbox" name="communication" checked> Enable local dialogue</label>
         <label class="check" id="abilities-row"><input type="checkbox" name="capabilities" checked> Enable specialist abilities</label>
+        <label class="check" id="shared-board-row" hidden><input type="checkbox" name="shared_board"> Glade map board · experimental</label>
         <label class="check" id="farming-row"><input type="checkbox" name="farming" checked> Enable working farms</label>
       </div>
       <p id="match-status" role="status">The simulator runs the match, then opens its recording in the arena.</p>

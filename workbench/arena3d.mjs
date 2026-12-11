@@ -1,5 +1,6 @@
 import {COLORS,NAMES,at,eventText,verify} from "./replay.mjs";
 import {Conversation,verdict} from "./arena-social.mjs";
+import {Debrief,nextReport} from "./expedition-debrief.mjs";
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
@@ -15,13 +16,24 @@ let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number
 const roleModes=["marked","mystery","director"];
 let roleMode=roleModes.includes(query.get("reveal"))?query.get("reveal"):"marked";
 let roleVisible=true;
-const survivalSchema=replay=>[52,57,58,581].includes(replay.schema);
+const survivalSchema=replay=>[52,57,58,581,59].includes(replay.schema);
+const expeditionRunner=id=>id.startsWith("expedition-");
 const longGameRunner=id=>["d0","d1","d2","d3","e0","e1","e2","e3","e4","e5","e6","e7"].includes(id);
-const strategyRunner=id=>["macro57","bounded57","control57"].includes(id)||longGameRunner(id);
+const strategyRunner=id=>["macro57","bounded57","control57"].includes(id)||longGameRunner(id)||expeditionRunner(id);
 let sceneClass,quality=["low","medium","high","flat"].includes(query.get("quality"))?query.get("quality"):"medium";
 let fps={start:0,count:0};
 let initial=true;
 const ui=$("arena");
+const debrief=new Debrief($("daily-report"),{
+  open:()=>{playing=false;update();},
+  close:resume=>{if(resume&&cursor<replay.frames.length){playing=true;update();}},
+  jump:(tick,who)=>{if(who!=null){selectCrew(who);$("camera").value="follow";}else $("camera").value="admin";scrub(tick,true);}
+});
+$("daily-debrief").onclick=()=>{
+  debrief.limit=Math.max(debrief.limit??0,Math.floor(cursor));
+  debrief.show(debrief.current??Math.floor(cursor),playing);
+};
+if(["dawn","sunset","both","off"].includes(query.get("debrief")))$("daily-mode").value=query.get("debrief");
 const TASK_NAMES={rendezvous:"Rendezvous",expedition:"Group exploration",escort:"Escort",
   resource:"Supply run",food:"Food delivery",evacuate:"Evacuation"};
 const CAPABILITY_ICONS={
@@ -132,7 +144,7 @@ function notice(value){
 }
 function check(data){
   if(data?.schema===1)return verify(data);
-  if(![4,5,52,57,58,581].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
+  if(![4,5,52,57,58,581,59].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
      !Array.isArray(data.events)||data.board?.length!==data.rules?.size||!data.layout?.gates||
      !data.initial?.positions||!data.outcome)throw new Error("This file is missing V4 replay data.");
   return data;
@@ -244,16 +256,19 @@ function renderEvents(){
 }
 async function load(data,label){
   replay=check(data);
+  $("play").disabled=true;
   playing=false;cursor=0;fps={start:0,count:0};last=0;
+  debrief.load(replay);debrief.limit=0;
+  $("daily-debrief").hidden=$("daily-mode-label").hidden=!survivalSchema(replay);
   roleVisible=roleMode!=="mystery";
   $("recording").textContent=label;
   $("seed").textContent="SEED "+replay.seed+"  ·  "+replay.rules.size+"×"+replay.rules.size;
   $("policy").textContent=replay.policies.runner+"  /  "+replay.policies.admin+
-    (survivalSchema(replay)?"  ·  "+(replay.rules.economy==="balanced"?"Balanced economy":"Legacy economy"):"");
+    (survivalSchema(replay)?"  ·  "+({"balanced":"Balanced economy","legacy":"Legacy economy","activity-based":"Activity-based energy"}[replay.rules.economy]??"Survival economy"):"");
   $("timeline").max=replay.frames.length;
   conversation=new Conversation(replay);
-  $("conversation").hidden=![5,52,57,58,581].includes(replay.schema);
-  $("plan-inspector").hidden=![58,581].includes(replay.schema);
+  $("conversation").hidden=![5,52,57,58,581,59].includes(replay.schema);
+  $("plan-inspector").hidden=![58,581,59].includes(replay.schema);
   $("plan-inspector").open=initial&&!$("plan-inspector").hidden&&query.get("inspect")==="1";
   $("survival-panel").hidden=!survivalSchema(replay)||!replay.rules.needs;
   $("camera").querySelector('[value="farm"]').hidden=!survivalSchema(replay)||!replay.layout.farm.length;
@@ -268,6 +283,7 @@ async function load(data,label){
     scrub(Number(query.get("at"))||0,true);
   }
   initial=false;
+  $("play").disabled=false;
   update();
 }
 function scrub(t,pause){
@@ -277,7 +293,7 @@ function scrub(t,pause){
 }
 function toggle(){
   if(!replay)return;
-  if(cursor>=replay.frames.length)cursor=0;
+  if(cursor>=replay.frames.length){cursor=0;debrief.dismissed.clear();debrief.current=null;}
   playing=!playing;update();
 }
 function update(){
@@ -392,7 +408,10 @@ function loop(time){
   last=time;
   if(playing){
     const before=Math.floor(cursor);
-    cursor=Math.min(replay.frames.length,cursor+diff*.0035*Number($("speed").value));
+    const target=Math.min(replay.frames.length,cursor+diff*.0035*Number($("speed").value));
+    const stop=survivalSchema(replay)?nextReport(replay,cursor,target,$("daily-mode").value,debrief.dismissed):null;
+    cursor=stop??target;
+    if(stop!=null){debrief.limit=Math.max(debrief.limit??0,stop);debrief.show(stop,true,true);}
     if(cursor===replay.frames.length)playing=false;
     if(before!==Math.floor(cursor))update();
   }
@@ -414,7 +433,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v581/")?"V5.8.1 · "+file.replaceAll("-"," "):
+  return path.includes("/v59/")?"V5.9 · "+file.replaceAll("-"," "):
+    path.includes("/v581/")?"V5.8.1 · "+file.replaceAll("-"," "):
     path.includes("/v58/")?"V5.8 · "+file.replaceAll("-"," "):
     path.includes("/v57/")?"V5.7 · "+file.replaceAll("-"," "):
     path.includes("/v56/")?"V5.6 · "+file.replaceAll("-"," "):
@@ -444,6 +464,15 @@ function updatePlanInspector(tick){
     TASK_ACCEPT:"Accept",TASK_REJECT:"Decline",TASK_CANCEL:"Cancel",TASK_COMPLETE:"Report completion",
     ROUTE_UPDATE:"Report blocked route",pack:"Pack a ration",eat_store:"Eat at the pantry",
     eat_ration:"Eat carried ration",rest:"Rest",return_home:"Return to the Glade",shorten:"Shorten expedition"})[action]??action;
+  const option=replay.expedition?.records[tick-1]?.options?.[selected];
+  if(option){
+    $("plan-decision").textContent=(option.event+" · "+option.kind+" · "+(option.selected??"")).replaceAll("_"," ");
+    $("plan-values").textContent=(option.eta==null?"":("Estimated travel "+option.eta+" ticks · "))+
+      (option.logp==null?"":("Policy probability "+(Math.exp(option.logp)*100).toFixed(0)+"% · "))+
+      (option.tactical_override?"C2 tactical override":"C2 tactical execution");
+    $("admin-values").textContent="";
+    return;
+  }
   const signed=x=>(x>=0?"+":"")+x.toFixed(2);
   const components=["Survival","Mission","Team benefit","Time and recovery cost","Full-team outcome"];
   const details=values=>values?.map((x,i)=>components[i]+" "+signed(x)).join(" · ");
@@ -476,7 +505,7 @@ function matchupOptions(){
   const currentRunner=$("runner").value;
   const admins={...(survival?v52?.admins??index.admins:index.admins)};
   if(survival){
-    for(const key of Object.keys(runners))if(strategyRunner(key)&&$("economy").value==="legacy")delete runners[key];
+    for(const key of Object.keys(runners))if(strategyRunner(key)&&!expeditionRunner(key)&&$("economy").value!=="balanced")delete runners[key];
   }
   if(survival&&$("economy").value==="legacy"){
     delete runners.rebalanced;
@@ -492,6 +521,7 @@ function matchupOptions(){
   if(!legacy&&version?.runners?.learned)$("runner").value="learned";
   if(survival&&runners.rebalanced)$("runner").value="rebalanced";
   if(runners[currentRunner])$("runner").value=currentRunner;
+  if(survival&&$("economy").value==="activity-based"&&!expeditionRunner($("runner").value))$("runner").value="expedition-c2";
   strategyOptions();
   $("population").disabled=legacy||mode==="classic"||hidden;
   if(mode==="classic")$("population").value="4";
@@ -506,6 +536,11 @@ function matchupOptions(){
   $("start").disabled=!version?.matches;
 }
 function strategyOptions(){
+  const expedition=expeditionRunner($("runner").value)&&["survival","warden"].includes($("mode").value);
+  for(const item of $("map-size").options)if(Number(item.value)>31)item.hidden=item.disabled=!expedition;
+  if(!expedition&&Number($("map-size").value)>31)$("map-size").value="31";
+  if(!expedition&&$("economy").value==="activity-based")$("economy").value="balanced";
+  $("shared-board-row").hidden=!expedition;
   const strategy=strategyRunner($("runner").value);
   const expanded=strategy&&$("dynamic").value==="expanded";
   $("dynamic-row").hidden=!strategy;
@@ -517,7 +552,7 @@ function strategyOptions(){
     for(const key of Object.keys(values))if(key.startsWith("evolution-"))delete values[key];
   }
   if(expanded)Object.assign(values,v52?.strategy_admins);
-  if(!longGameRunner($("runner").value))delete values.residual58;
+  if(!longGameRunner($("runner").value)&&!expedition)delete values.residual58;
   options($("admin"),values);
   if(values[admin])$("admin").value=admin;
 }
@@ -566,6 +601,7 @@ $("matchup").onsubmit=async e=>{
     farming:f.has("farming"),training_modules:f.has("training_modules")});
   if(survival&&strategyRunner(opts.runner)){
     opts.dynamic=f.get("dynamic")==="expanded";
+    if(expeditionRunner(opts.runner))opts.shared_board=f.has("shared_board");
     opts.admin_budget=opts.dynamic?Number(f.get("admin_budget")):3;
   }
   $("start").disabled=true;
@@ -586,7 +622,7 @@ $("matchup").onsubmit=async e=>{
   finally{$("start").disabled=false;}
 };
 document.addEventListener("keydown",e=>{
-  if(e.target.matches("button,select,input")||$("match").open)return;
+  if(e.target.matches("button,select,input")||$("match").open||$("daily-report").open)return;
   if(e.code==="Space"){e.preventDefault();toggle();}
   if(e.key==="ArrowLeft"||e.key==="ArrowRight")scrub(Math.floor(cursor)+(e.key==="ArrowRight"?1:-1),true);
 });
@@ -599,6 +635,7 @@ try{
   const catalog=[...(v52?.recordings??[]),...(v5?.recordings??[]),...index.recordings,...index.legacy];
   options($("library"),Object.fromEntries(catalog.map(path=>[path,labelFor(path)])));
   const path=catalog.find(path=>path.endsWith("/"+query.get("replay"))||path===query.get("replay"))
+    ??catalog.find(path=>path.endsWith("/expedition-41.json"))
     ??catalog.find(path=>path.endsWith("/personal-preparation.json"))
     ??catalog.find(path=>path.endsWith("/integrated-skill-run.json"))
     ??catalog.find(path=>path.endsWith("/paired-key-escort-accept.json"))

@@ -131,7 +131,8 @@ class Mind52(Mind5):
 
     def encode52(self,messages,tools,v,goal):
         base_messages=[m for m in messages if m.kind not in FOOD_WORDS and m.kind not in KEY_REPORTS]
-        base_tools=[t for t in tools if t[0] not in SURVIVAL_TOOLS and t[0] not in KEY_TOOLS]
+        excluded=v.get("unscored_tools",())
+        base_tools=[t for t in tools if t[0] not in SURVIVAL_TOOLS and t[0] not in KEY_TOOLS and t[0] not in excluded]
         base,_=encode_options(base_messages,base_tools,v,self.position)
         rows=np.zeros((len(messages)+len(tools),OWIDTH),np.float32)
         offset=OPTION
@@ -153,7 +154,7 @@ class Mind52(Mind5):
                 rows[i,-6]=(1+KEY_TOOLS.index(kind))/3
             elif kind in SURVIVAL_TOOLS:
                 rows[i,offset+len(FOOD_WORDS)+SURVIVAL_TOOLS.index(kind)]=1.
-            else:
+            elif kind not in excluded:
                 rows[i,:OPTION]=base[j]
                 j+=1
             if kind in ("climb",) and target is not None:
@@ -218,8 +219,12 @@ class Mind52(Mind5):
             with torch.inference_mode():
                 logits=model.options(torch.from_numpy(opts),torch.from_numpy(state),torch.from_numpy(extra),
                                      torch.ones(len(opts),dtype=torch.bool))
-            said=select(logits[:len(messages)],rng,sample)
-            used=select(logits[len(messages):],rng,sample)
+            if v.get("unscored_tools"):
+                logits=logits.clone()
+                for i,(kind,_) in enumerate(tools,len(messages)):
+                    if kind in v["unscored_tools"]:
+                        logits[i]=-torch.inf
+            said,used=self.select_options(logits,len(messages),rng,sample)
         selected_tool=used
         tool_is_sampled=True
         move,boost=0,0
@@ -274,6 +279,9 @@ class Mind52(Mind5):
             tool_lp=tool_logits.log_softmax(-1)[selected_tool] if tool_is_sampled else 0
             trace(entry,float(goal_lp+voice_lp+tool_lp),float(value))
         return Action(move,used,said,vote,translate(g.target,self.origin),boost),entry,vv
+
+    def select_options(self,logits,voices,rng,sample):
+        return select(logits[:voices],rng,sample),select(logits[voices:],rng,sample)
 
     def prepare_goals(self,v,goals,risk):
         return goals

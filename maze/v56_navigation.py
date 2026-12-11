@@ -24,13 +24,14 @@ class Schedule:
     hunger_step: float = .1
     climb_energy: float = 4.
     meal: float = 47.
+    climb_walking_charge: bool = True
 
     @classmethod
     def from_rules(cls,rules):
         return cls(rules.ticks,rules.daylight,rules.night_chase,rules.night_sensing,rules.sensing,rules.predator,
                    rules.day_creatures,rules.size,rules.horizon,rules.awake_energy*rules.passive_scale,
                    rules.awake_hunger*rules.passive_scale,rules.movement_energy,rules.movement_hunger,
-                   rules.climbing_energy,rules.meal)
+                   rules.climbing_energy,rules.meal,rules.economy!="activity-based")
 
     def night(self,tick):
         return tick%self.cycle>=self.daylight
@@ -217,11 +218,11 @@ def estimate(plan,home,view,nav,shelter=None):
     if n is None:
         return dict(support,ration=0,energy=None,satiety=None,return_feasible=None)
     satiety=n["satiety"]-schedule.hunger_tick*duration-schedule.hunger_step*plan.steps
-    energy=n["energy"]-schedule.energy_tick*duration-schedule.energy_step*plan.steps-schedule.climb_energy*plan.climbs
+    energy=n["energy"]-schedule.energy_tick*duration-schedule.energy_step*(plan.steps-2*plan.climbs*int(not schedule.climb_walking_charge))-schedule.climb_energy*plan.climbs
     feasible=None
     if back is not None:
         elapsed,steps,climbs=back
         feasible=(plan.arrival+elapsed<=nav.limit and
-                  energy>schedule.energy_tick*elapsed+schedule.energy_step*steps+schedule.climb_energy*climbs and
+                  energy>schedule.energy_tick*elapsed+schedule.energy_step*(steps-2*climbs*int(not schedule.climb_walking_charge))+schedule.climb_energy*climbs and
                   satiety+n["ration"]*schedule.meal>schedule.hunger_tick*elapsed+schedule.hunger_step*steps)
     return dict(support,ration=n["ration"],energy=round(energy,2),satiety=round(satiety,2),return_feasible=feasible)

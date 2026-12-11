@@ -1,0 +1,239 @@
+{
+  "signature": {
+    "seed": 60,
+    "gamma": 0.999,
+    "lam": 0.985,
+    "epochs": 2,
+    "batch": 2,
+    "options": {
+      "economy": "activity-based",
+      "death": -2.0,
+      "unlock": 0.5,
+      "time": 0.4,
+      "interval": 6,
+      "history": "full",
+      "limit": 128
+    }
+  },
+  "manifest": [
+    {
+      "ticks": 256,
+      "updates": 6,
+      "episodes": 2,
+      "seconds": 45.97835249998025,
+      "games": [
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160000,
+          "size": 25,
+          "preset": "light",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 21.438241099996958,
+          "reward": -0.10847458243370056,
+          "sampled": 271,
+          "overrides": 0
+        },
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160001,
+          "size": 41,
+          "preset": "navigation",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 20.525963799998863,
+          "reward": -0.04162601754069328,
+          "sampled": 320,
+          "overrides": 0
+        }
+      ],
+      "policy_loss": 0.012086497309307257,
+      "value_loss": 0.0006718620134051889,
+      "entropy": 2.1546096404393515
+    },
+    {
+      "ticks": 512,
+      "updates": 12,
+      "episodes": 4,
+      "seconds": 66.16875129999244,
+      "games": [
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160002,
+          "size": 31,
+          "preset": "light",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 19.35270279998076,
+          "reward": -0.06606452167034149,
+          "sampled": 278,
+          "overrides": 0
+        },
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160003,
+          "size": 31,
+          "preset": "navigation",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 17.235311500000535,
+          "reward": -0.06606452167034149,
+          "sampled": 307,
+          "overrides": 0
+        }
+      ],
+      "policy_loss": -0.046522280822197594,
+      "value_loss": 0.0007701200471880535,
+      "entropy": 2.171670079231262
+    },
+    {
+      "ticks": 768,
+      "updates": 18,
+      "episodes": 6,
+      "seconds": 86.14363469998352,
+      "games": [
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160004,
+          "size": 25,
+          "preset": "farming",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 19.155241000000387,
+          "reward": -0.10847458243370056,
+          "sampled": 255,
+          "overrides": 0
+        },
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160005,
+          "size": 25,
+          "preset": "navigation",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 18.257029900007183,
+          "reward": -0.10847458243370056,
+          "sampled": 318,
+          "overrides": 0
+        }
+      ],
+      "policy_loss": -0.016225863248109818,
+      "value_loss": 0.0014700992226911087,
+      "entropy": 2.1396328608194985
+    },
+    {
+      "ticks": 1024,
+      "updates": 24,
+      "episodes": 8,
+      "seconds": 108.7018543999875,
+      "games": [
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160006,
+          "size": 41,
+          "preset": "navigation",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 21.496287099987967,
+          "reward": -0.04162601754069328,
+          "sampled": 310,
+          "overrides": 0
+        },
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160007,
+          "size": 41,
+          "preset": "farming",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 21.589053800009424,
+          "reward": -0.04162601754069328,
+          "sampled": 252,
+          "overrides": 0
+        }
+      ],
+      "policy_loss": -0.016957583526770275,
+      "value_loss": 9.963198681361973e-05,
+      "entropy": 2.104059418042501
+    },
+    {
+      "ticks": 1280,
+      "updates": 30,
+      "episodes": 10,
+      "seconds": 129.89744870000868,
+      "games": [
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160008,
+          "size": 17,
+          "preset": "farming",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 9.376574800000526,
+          "reward": -0.14065934717655182,
+          "sampled": 291,
+          "overrides": 0
+        },
+        {
+          "terminated": false,
+          "ticks": 128,
+          "decisions": 640,
+          "seed": 6160009,
+          "size": 31,
+          "preset": "light",
+          "full": false,
+          "escaped": 0,
+          "deaths": 0,
+          "opened": false,
+          "seconds": 10.143487699999241,
+          "reward": -0.06606452167034149,
+          "sampled": 269,
+          "overrides": 0
+        }
+      ],
+      "policy_loss": -0.03533521729211012,
+      "value_loss": 0.0016449106624349952,
+      "entropy": 2.5584476391474404
+    }
+  ],
+  "hashes": {
+    "second-seed.pt": "9c2210b29466e5714597680a5cf1cc9d1cd271b44cbe544b47373b300c6cd33e",
+    "second-seed.initial.pt": "198266441fbe6bf74081c1f4f0eb1b6f49da4b68b520ed379f814c25f1e7928c"
+  }
+}

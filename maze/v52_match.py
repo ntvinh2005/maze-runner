@@ -175,12 +175,14 @@ def summary(s):
 
 
 def verify52(data):
-    if data["schema"] not in (52,57,58,581) or data["source"]!="simulation":
+    if data["schema"] not in (52,57,58,581,59) or data["source"]!="simulation":
         raise ValueError("Expected a supported survival simulation recording")
     decode_edit=lambda edit:tuple(map(tuple,edit))
-    if data["schema"] in (57,58,581):
+    if data["schema"] in (57,58,581,59):
         from .v57_world import decode_edit
-        if data["schema"]==581:
+        if data["schema"]==59:
+            from .v59_world import Rules59 as Rules, make_world
+        elif data["schema"]==581:
             from .v581_world import Rules581 as Rules, make_world
         elif data["schema"]==58:
             from .v58_world import Rules58 as Rules, make_world
@@ -198,14 +200,25 @@ def verify52(data):
     if (w.board.tolist()!=data["board"] or digest(w.initial)!=digest(data["initial"])
         or digest(layout(w))!=digest(data["layout"]) or cast(w)!=data["characters"]):
         raise ValueError("V5.2 initial world mismatch")
+    if data["schema"]==59 and digest(w.evidence)!=digest(data["expedition"]["initial"]):
+        raise ValueError("Initial expedition evidence mismatch")
     for frame in data["frames"]:
         s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
-        if data["schema"] in (57,58,581):
+        if data["schema"] in (57,58,581,59):
             w.advance_admin()
         if frame["edit"] is not None:
             w.edit(decode_edit(frame["edit"]),w.options())
         actions=[Action(**dict(a,aim=None if a["aim"] is None else tuple(a["aim"]))) for a in frame["actions"]]
+        if data["schema"]==59:
+            from .v59_world import loyal_reward, reward_snapshot
+            before=reward_snapshot(w)
         w.step5(actions)
+        if data["schema"]==59:
+            report=data["expedition"]["records"][w.tick-1]
+            _, reward=loyal_reward(w,before)
+            if any(digest(report[key])!=digest(value) for key,value in
+                   (("energy",w.energy_ledger),("walks",w.walks),("knowledge",w.evidence),("reward",reward))):
+                raise ValueError(f"Expedition evidence mismatch at tick {w.tick}")
         if digest(w.snapshot())!=digest(frame["state"]):
             raise ValueError(f"V5.2 state mismatch at tick {w.tick}")
     if (not w.done or digest(w.snapshot())!=data["digest"] or digest(w.events)!=digest(data["events"])

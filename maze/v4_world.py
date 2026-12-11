@@ -24,9 +24,12 @@ class Rules4:
     health: int = 2
     sensing: int = 5
 
+    allowed_sizes = (13,17,25,31)
+    max_cycle = 160
+
     def __post_init__(self):
-        if (self.size not in (13,17,25,31) or not 1 <= self.days <= 10 or
-            not 4 <= self.daylight <= self.ticks <= 160 or self.ticks-self.daylight < 1 or
+        if (self.size not in self.allowed_sizes or not 1 <= self.days <= 10 or
+            not 4 <= self.daylight <= self.ticks <= self.max_cycle or self.ticks-self.daylight < 1 or
             min(self.day_creatures,self.night_creatures,self.budget) < 0 or
             self.day_creatures+self.night_creatures > 10 or self.health < 1):
             raise ValueError("Invalid V4 scenario settings")
