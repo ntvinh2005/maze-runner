@@ -45,3 +45,13 @@ artifacts/**/*.png
 !artifacts/v54/verification/learning-curves.png
 artifacts/video/
 
+
+# Local V5.9.1 continuation supervisor files
+artifacts/v591/continuation/*.pid
+artifacts/v591/continuation/*.log
+artifacts/v591/continuation/status.json
+artifacts/v591/continuation/*.recovery-*.json
+artifacts/v591/continuation/stop-training
+artifacts/v591/continuation/transition-smoke.json
+artifacts/v591/continuation/stage-b.json
+artifacts/v591/continuation/dev-expanded.json

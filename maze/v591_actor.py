@@ -70,6 +70,7 @@ class HeadSample:
     team: np.ndarray
     chosen: int
     logp: float
+    temperature: float
 
 
 def distribution(policy,kind,rows,context,partners,team,temperature=1.):
@@ -89,6 +90,9 @@ class Mind591(Mind56):
         self.board_location=None
         self.option_counts=Counter()
         self.detail=None
+        self.audit_tools=False
+        self.tool_logp=None
+        self.tool_exploration_until=0
 
     def make_goal(self,kind,point):
         plan=self.routes[point]
@@ -165,16 +169,19 @@ class Mind591(Mind56):
             items[j,-3]=float(kind=="none")
         return voices,items
 
-    def choose(self,policy,name,rows,context,peers,team,rng,sample):
+    def choose(self,policy,name,rows,context,peers,team,rng,sample,temperature=None):
         if len(rows)==1:
             return 0
-        lp=distribution(policy,name,rows,context,peers,team,self.temperature)
+        temperature=self.temperature if temperature is None else temperature
+        lp=distribution(policy,name,rows,context,peers,team,temperature)
+        if self.audit_tools and name=="tool":
+            self.tool_logp=lp
         if sample:
             p=np.exp(lp)
             selected=int(rng.choice(len(p),p=p/p.sum()))
         else:
             selected=int(lp.argmax())
-        self.trace591.append(HeadSample(name,rows,context,peers,team,selected,float(lp[selected])))
+        self.trace591.append(HeadSample(name,rows,context,peers,team,selected,float(lp[selected]),temperature))
         return selected
 
     def decide(self,v,messages,tools,ids,model,detector,rng,*,sample=False,**kwargs):
@@ -189,6 +196,7 @@ class Mind591(Mind56):
         teammate=dict(self.peer_observations)
         team=np.asarray(list(teammate.values()),np.float32)
         self.trace591=[]
+        self.tool_logp=None
         self.option_logits=None
         tick=v["tick"]
         available=next((j for j,g in enumerate(goals)
@@ -238,7 +246,9 @@ class Mind591(Mind56):
                                  "offer_key","accept_key","request_key","refuse_key") else ZERO_PEER
                                for kind,target in tools],np.float32)
         said=self.choose(model,"speech",voices,context,speech_peers,team,rng,sample)
-        used=self.choose(model,"tool",items,context,tool_peers,team,rng,sample)
+        probe=sample and tick<self.tool_exploration_until and any(k in ("pack","give_food") for k,_ in tools)
+        used=self.choose(model,"tool",items,context,tool_peers,team,rng,sample,1.25 if probe else None)
+        self.option_counts["widened-tool-decisions"]+=bool(probe)
         aim=translate(goal.target,self.origin)
         action=self.execute(v,tools,Action(tool=used,speak=said,aim=aim))
         if tools[action.tool][0] in BLOCK_MOVE:
@@ -248,6 +258,16 @@ class Mind591(Mind56):
         self.option_counts["heads_sampled" if sample else "heads_greedy"]+=len(self.trace591)
         self.option_counts["tactical_override"]+=self.last_intervention==tick
         self.option_counts["tool_override"]+=used!=action.tool
+        if self.audit_tools:
+            for kind in ("pack","give_food","eat_ration","board_read","board_write"):
+                candidates=[j for j,t in enumerate(tools) if t[0]==kind]
+                if candidates:
+                    self.option_counts["legal-"+kind]+=1
+                    if self.tool_logp is not None:
+                        self.option_counts["probability-"+kind]+=float(np.exp(self.tool_logp[candidates]).sum())
+                    self.option_counts["issued-"+kind]+=tools[action.tool][0]==kind
+            if chosen in self.goal_partners:
+                self.option_counts["partner-"+str(self.goal_partners[chosen])]+=1
         if self.diagnostics:
             self.detail=dict(tick=tick,goal=goal.kind,target=aim,partner=self.goal_partners.get(chosen),
                              speech=messages[said].kind,speech_to=messages[said].recipient,

@@ -1,0 +1,58 @@
+# Continued V5.9.1 training
+
+The Stage A continuation loaded the 50,960-tick actor, critic, optimizer, generator states and rollout counters from commit `ab07bff`. The initialized actor, 11,796-, 25,791- and 50,960-tick milestones, earlier selection and final evaluation are retained. The original progress manifest is copied to `artifacts/v591/continuation/stage-a-50960.json`. No automatic promotion writes to the Arena best checkpoint. A0 remains the official champion.
+
+## Live run
+
+The trainer, supervisor and evaluator are separate local processes. The supervisor reads a matching checkpoint-manifest pair before capturing a recovery copy. It rotates three recovery files, advances only after Stage A exits at 100K with finite weights and recent normal-start mission progress, and derives the Stage B time limit from the remainder of the original 28,800-second budget. Stage B writes to its own output path. It keeps 17 Farming and 25 Navigation anchors while gradually increasing 25 and 31 Farming and Light. The supervisor checks like-for-like normal-start Light strata before considering an extension past 250K. It compares recent and early results at the same map sizes and records that decision.
+
+- Live status is `artifacts/v591/continuation/status.json`.
+- Persistent stdout and stderr are `stage-a.log`, `stage-b.log` and their corresponding `.stderr.log` files in the same directory.
+- `python scripts/v591_continuation_curves.py` refreshes the cohort, per-batch, and development CSV summaries. Normal starts, resets, size, difficulty and greedy/sampled modes are separate.
+- Stage B watches `artifacts/v591/continuation/stop-training`. Creating that file asks it to finish its current batch and checkpoint. The already-launched exact Stage A command completes its current target independently.
+
+## Development and opportunity audit
+
+The new panel fixes 32 fresh layouts across 17, 25 and 31 Farming and smaller 25 and 31 Light diagnostics. All arms use Hunger-only, starvation stride 2, static walls and the physical board. The warm start, 25K, 50K and subsequent checkpoints run in sampled and greedy mode. Frozen C2 has one deterministic result per seed and supplies the paired reference for both. The evaluator resumes completed jobs and verifies each checkpoint hash. The prior final test seeds are reserved.
+
+The tool audit separates legal agent-ticks, summed assigned policy mass, selected actions, issued actions after C2, and simulator execution events. This distinction matters when a legal action such as pack is repeatedly available but almost never chosen. Actual board events are compared with initialization before attributing changes to PPO.
+
+Stage B interleaves complete episodes with captured legal world snapshots. Failed reset searches are counted as ordinary starts with prefix work recorded separately. In addition to first key custody, reset targets include stocked pantry access, a carried ration with an eligible hungry recipient when found, and an actual accepted local commitment. The frozen prefix plays the existing rules and earns no PPO reward. If no recipient opportunity is reached, a naturally produced carrying state can serve as a distinct fallback. The learner owns all subsequent actions. In pantry or carrying resets, the tool distribution uses temperature 1.25 for at most 48 ticks when pack or give-food is legal. This widens exploration across legal tools, with no scripted selection, reward bonus, or actor architecture change. PPO uses each head's actual behavior temperature. Normal play and all evaluations keep the stored policy temperature.
+
+## Commands
+
+Run from the repository root. Resume only after the previous writer for the same checkpoint has exited.
+
+```powershell
+python -m maze.v591_train --ticks 100000 --seconds 28800 --workers 8 --batch 8 --epochs 1 --resume
+python -m maze.v591_train --out artifacts/v591/continuation/stage-b.pt --ticks 250000 --seconds 28800 --workers 8 --batch 8 --epochs 1 --stage b --resume --stop-file artifacts/v591/continuation/stop-training
+python -m maze.v591_panel --arm c2 initial 25k 50k 100k --workers 4
+python scripts/v591_opportunity_check.py
+python scripts/v591_continuation_curves.py
+python -m maze workbench --port 8792
+```
+
+To initialize the first Stage B run without the supervisor, copy the immutable `actor.100000.pt` to the Stage B output path and append `--advance-stage` to the second command. Resuming an existing Stage B state does not need that flag. Use the remaining local budget for the next invocation.
+
+## Reachable-opportunity check
+
+The small prefix audit used six normal-spawn worlds and sampled 48-tick continuations from the 50,960-tick actor. It reached both pantry opportunities and both accepted commitments. The two assistance searches found actual carried rations but did not reach the more stringent hungry-recipient target. Their carrying snapshots still offered six legal transfer-agent-ticks during the learned tail. Across the six probes, 23 tool decisions used the widened reset distribution. No packing or food transfer executed. This distinguishes reachability from learned willingness and measures the remaining coverage gap.
+
+A separate temporary checkpoint smoke run advanced a copy of the 50,960-tick state into Stage B. It wrote a coherent checkpoint and rotating recovery copy at 51,648 ticks and 722 optimizer updates. The smoke run is excluded from the main milestone counts. The Python regression suite passed 191 tests.
+
+## Stage A milestone
+
+The exact resume command reached 100,817 cumulative environment ticks and 1,382 cumulative optimizer updates. The continuation added 49,857 ticks, 672 updates, 208 complete training episodes, 190,890 active-agent ticks, and 169,203 sampled actor records in 1,363.96 seconds on CPU (36.55 ticks/s). These are on-policy curriculum outcomes. The publication checkpoint contains the actor, critic, optimizer and RNG state. Crossing 100K is a training milestone and does not qualify a new champion.
+
+| Start | Map | Preset | Episodes | Full escapes | Key deliveries |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Normal | 17 | Farming | 44 | 40 | 44 |
+| Normal | 17 | Navigation | 41 | 41 | 41 |
+| Normal | 25 | Farming | 42 | 31 | 41 |
+| Normal | 25 | Navigation | 44 | 30 | 42 |
+| Reset | 17 | Farming | 8 | 7 | 8 |
+| Reset | 17 | Navigation | 11 | 11 | 11 |
+| Reset | 25 | Farming | 10 | 7 | 10 |
+| Reset | 25 | Navigation | 8 | 7 | 8 |
+
+The supervisor observed 27 full escapes and 32 deliveries in 33 recent normal-start episodes, confirmed finite metrics and weights, and launched Stage B with the remaining local budget. Stage B retains the same reward, Hunger-only physics and factorized actor. The fixed development panel is independent of this transition decision.

@@ -5,6 +5,8 @@ from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
+import signal
+from shutil import copyfile
 from time import perf_counter
 
 import numpy as np
@@ -22,15 +24,21 @@ from .v591_world import setup591
 
 CURRICULA={
     "a":((17,"navigation"),(17,"farming"),(25,"navigation"),(25,"farming")),
-    "b":((25,"farming"),(31,"farming"),(25,"light"),(31,"light")),
+    "b":((17,"farming"),(25,"farming"),(31,"farming"),(25,"light"),
+         (25,"farming"),(31,"farming"),(25,"navigation"),(31,"light"),
+         (25,"farming"),(31,"farming")),
     "c":((31,"farming"),(41,"farming"),(31,"light"),(41,"light")),
     "d":((31,"strong-night"),(41,"light"),(31,"strong-night"),(41,"strong-night")),
 }
 REFERENCE=None
 
 
-def job_at(seed,index,stage):
-    size,preset=CURRICULA[stage][index%len(CURRICULA[stage])]
+def job_at(seed,index,stage,ticks=0):
+    menu=CURRICULA[stage]
+    if stage=="b" and ticks>=150000:
+        menu=((17,"farming"),(25,"farming"),(31,"farming"),(25,"light"),(31,"light"),
+              (31,"farming"),(31,"light"),(25,"farming"),(25,"light"),(31,"farming"))
+    size,preset=menu[index%len(menu)]
     return 11_000_000+seed*100_000+index,size,preset
 
 
@@ -69,18 +77,28 @@ def rollout(job):
         opponent="geometry57" if seed%2 else "timed57"
         controller=controller_for(opponent)
     session=Session591(rules,seed,"born-learned",model=actor,training=True,
-                       interval=config["interval"],temperature=config["temperature"])
+                       interval=config["interval"],temperature=config["temperature"],audit=True)
     prefix=0
+    reset_kind=None
     if reset:
-        parent,prefix=establish_reset(rules,seed,deadline)
+        if reset=="mission" or reset is True:
+            parent,prefix=establish_reset(rules,seed,deadline)
+            if parent is not None:
+                reset_kind="open" if parent.world.opened else "carrier"
+        else:
+            from .v591_resets import reach_opportunity
+            parent,prefix,reset_kind=reach_opportunity(rules,seed,deadline,reset)
         if parent is not None:
             session.world=parent.world
             session.rng=parent.rng
             for old,new in zip(parent.minds,session.minds):
                 new.__dict__.update(old.__dict__)
+                if reset_kind in ("pantry","assistance","carrying"):
+                    new.tool_exploration_until=parent.world.tick+48
     w=session.world
     start=w.tick
-    reset_kind=("open" if w.opened else "carrier") if start else None
+    source_events=len(w.events)
+    initial_starvation=w.metrics.get("hungry_ticks",0)
     states=[]
     rewards=[]
     samples=[]
@@ -108,11 +126,15 @@ def rollout(job):
     sums=Counter()
     for mind in session.minds:
         sums.update(mind.option_counts)
+    tail=Counter(e["kind"] for e in w.events[source_events:])
     return dict(states=np.asarray(states,np.float32),rewards=np.asarray(rewards,np.float32),
                 samples=samples,terminated=w.done,ticks=w.tick-start,decisions=session.transitions,
                 seed=seed,size=size,preset=preset,full=all(w.escaped),escaped=sum(w.escaped),
                 deaths=sum(h<=0 for h in w.health),opened=w.opened,seconds=perf_counter()-started,
-                reset=reset_kind,prefix_ticks=prefix,origin=start,opponent=opponent,counts=dict(sums),
+                reset=reset_kind,requested_reset=reset or None,prefix_ticks=prefix,origin=start,
+                opponent=opponent,counts=dict(sums),
+                executed={k:tail[k] for k in ("pack","give_food","board_read","board_publish","eat","recovered")},
+                starvation_ticks=w.metrics.get("hungry_ticks",0)-initial_starvation,coverage=w.results()["coverage"],
                 profile={k:v/1e9 for k,v in profile.items()})
 
 
@@ -163,7 +185,12 @@ def optimize(actor,critic,optimizer,episodes,rng,cfg):
                     continue
                 offsets,records=zip(*selected)
                 features,context,peers,team,mask=stack(records)
-                pred=actor.score(kind,features,context,peers,team,mask)/cfg["temperature"]
+                pred=actor.score(kind,features,context,peers,team,mask)
+                temperatures=[h.temperature for h in records]
+                if all(t==temperatures[0] for t in temperatures):
+                    pred=pred/temperatures[0]
+                else:
+                    pred=pred/torch.tensor(temperatures,dtype=pred.dtype).unsqueeze(-1)
                 dist=torch.distributions.Categorical(logits=pred)
                 chosen=torch.tensor([h.chosen for h in records])
                 scatter=torch.tensor(offsets)
@@ -182,6 +209,26 @@ def optimize(actor,critic,optimizer,episodes,rng,cfg):
             updates+=1
             results.append([float(policy.detach()),float(value.detach()),float(entropy.detach().mean())])
     return updates,dict(zip(("policy","value","entropy"),map(float,np.mean(results,axis=0))))
+
+
+def reset_at(index,stage,every):
+    if not every or (index+1)%every:
+        return None
+    if stage=="a":
+        return "mission"
+    return ("mission","pantry","assistance","commitment")[((index+1)//every-1)%4]
+
+
+def atomic_checkpoint(path,state):
+    temp=path.with_suffix(".tmp")
+    torch.save(state,temp)
+    temp.replace(path)
+
+
+def manifest_file(path,body):
+    temp=path.with_suffix(".json.tmp")
+    temp.write_text(json.dumps(body,indent=2,allow_nan=False),encoding="utf-8")
+    temp.replace(path)
 
 
 def train(args):
@@ -216,14 +263,23 @@ def train(args):
     pool=ProcessPoolExecutor(max_workers=args.workers,initializer=init_worker) if args.workers>1 else None
     now=perf_counter()
     deadline=now+args.seconds
+    stopped=False
+    def stop_requested(signum,frame):
+        nonlocal stopped
+        stopped=True
+    watched=[signal.SIGINT,signal.SIGTERM]
+    if hasattr(signal,"SIGBREAK"):
+        watched.append(signal.SIGBREAK)
+    old_handlers={sig:signal.signal(sig,stop_requested) for sig in watched}
     # Workers finish at a simulator tick and GAE bootstraps truncated segments.
     try:
-        while ticks<args.ticks and perf_counter()<deadline:
+        while ticks<args.ticks and perf_counter()<deadline and not stopped and not (
+                args.stop_file is not None and args.stop_file.exists()):
             # A single deterministic model snapshot is shared for each on-policy batch.
             weights={k:v.detach().cpu() for k,v in actor.state_dict().items()}
             done=list((pool.map if pool else map)(rollout,[
-                (job_at(args.seed,jobs+j,args.stage),weights,config,deadline,
-                 bool(args.reset_every and (jobs+j+1)%args.reset_every==0))
+                (job_at(args.seed,jobs+j,args.stage,ticks),weights,config,deadline,
+                 reset_at(jobs+j,args.stage,args.reset_every))
                 for j in range(args.batch)]))
             next_ticks=ticks+sum(x["ticks"] for x in done)
             if next_ticks==ticks:
@@ -240,19 +296,27 @@ def train(args):
             state=dict(schema=SCHEMA,config=config,actor=actor.state_dict(),critic=critic.state_dict(),
                        optimizer=optimizer.state_dict(),ticks=ticks,jobs=jobs,updates=updates,seconds=seconds,
                        manifest=manifest,numpy_rng=json.dumps(rng.bit_generator.state),torch_rng=torch.get_rng_state())
-            tmp=args.out.with_suffix(".tmp")
-            torch.save(state,tmp)
-            tmp.replace(args.out)
+            if not all(np.isfinite(value) for value in loss.values()):
+                raise FloatingPointError("Non-finite optimizer metrics; last checkpoint retained")
+            atomic_checkpoint(args.out,state)
+            recovery=args.out.with_suffix(f".recovery-{len(manifest)%3}.pt")
+            backup=recovery.with_suffix(".tmp")
+            copyfile(args.out,backup)
+            backup.replace(recovery)
             for milestone in (10000,25000,50000,100000,250000,500000,1000000):
                 if previous<milestone<=ticks:
-                    torch.save(state,args.out.with_suffix(f".{milestone}.pt"))
-            args.out.with_suffix(".json").write_text(json.dumps(dict(config=config,manifest=manifest,
-                sha256=sha256(args.out.read_bytes()).hexdigest()),indent=2),encoding="utf-8")
+                    atomic_checkpoint(args.out.with_suffix(f".{milestone}.pt"),state)
+            manifest_file(args.out.with_suffix(".json"),dict(config=config,manifest=manifest,
+                sha256=sha256(args.out.read_bytes()).hexdigest()))
             print(dict(ticks=ticks,updates=updates,jobs=jobs,seconds=round(seconds,1),
                        full=sum(e["full"] for e in rows),unlocks=sum(e["opened"] for e in rows)),flush=True)
     finally:
         if pool:
             pool.shutdown()
+        for sig,handler in old_handlers.items():
+            signal.signal(sig,handler)
+    if stopped or args.stop_file is not None and args.stop_file.exists():
+        print(dict(status="gracefully_stopped",ticks=ticks,updates=updates,jobs=jobs),flush=True)
 
 
 def main():
@@ -274,6 +338,7 @@ def main():
     p.add_argument("--gae",type=float,default=.99)
     p.add_argument("--lr",type=float,default=.00015)
     p.add_argument("--resume",action="store_true")
+    p.add_argument("--stop-file",type=Path,help="Finish the current batch, checkpoint, and stop when this file appears")
     p.add_argument("--advance-stage",action="store_true",help="Continue an existing optimizer into the next curriculum stage")
     cfg=p.parse_args()
     if min(cfg.temperature,cfg.batch,cfg.workers,cfg.minibatch,cfg.interval,cfg.epochs,cfg.seconds)<=0:

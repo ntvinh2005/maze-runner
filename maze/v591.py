@@ -45,7 +45,7 @@ def _read_actor(path,modified):
 
 class Session591(Session59):
     def __init__(self,rules,seed,runner,record=False,model=None,training=False,
-                 history="full",interval=4,temperature=.55,sample=False):
+                 history="full",interval=4,temperature=.55,sample=False,audit=False):
         self.arm="e0"
         self.first_sunset=self.at_unlock=None
         self.active_ticks=self.hunger_blocks=self.energy_blocks=0
@@ -56,6 +56,8 @@ class Session591(Session59):
         self.before=None
         self.sample_policy=training or sample
         self.history=history
+        self.audit=audit
+        self.tool_audit=Counter()
         w=make_world(rules,seed)
         self.initial_evidence=w.evidence
         Session57.__init__(self,rules,seed,None,record,w)
@@ -66,6 +68,9 @@ class Session591(Session59):
                 temperature=meta.get("temperature",temperature)
             self.minds=[m if i==w.saboteur else Mind591(Schedule.from_rules(rules),record=record,
                         interval=interval,temperature=temperature) for i,m in enumerate(self.minds)]
+            for mind in self.minds:
+                if isinstance(mind,Mind591):
+                    mind.audit_tools=audit
 
     def offers(self,w,i):
         if isinstance(self.minds[i],Mind591):
@@ -75,7 +80,17 @@ class Session591(Session59):
     def actions(self,model,warden_model,runner,warden,detector,detection,**kwargs):
         w=self.world
         if not any(isinstance(m,Mind591) for m in self.minds):
-            return super().actions(model,warden_model,runner,warden,detector,detection,**kwargs)
+            result=super().actions(model,warden_model,runner,warden,detector,detection,**kwargs)
+            if self.audit:
+                for i,action in enumerate(result[0]):
+                    if not w.active(i):
+                        continue
+                    tools=w.tools(i)
+                    legal={kind for kind,_ in tools}&{"pack","give_food","eat_ration","board_read","board_write"}
+                    for kind in legal:
+                        self.tool_audit["legal-"+kind]+=1
+                        self.tool_audit["issued-"+kind]+=tools[action.tool][0]==kind
+            return result
         from .v59_world import reward_snapshot
         from .v5_world import Action
         self.before=reward_snapshot(w)
@@ -126,6 +141,11 @@ def match(seed,rules,runner="born-c2",admin="static",warden="scripted",record=Fa
             counts.update(m.option_counts)
     row.update(learned=dict(counts),energy_causes=dict(session.energy_counts),movement=dict(session.motion),
                loyal_reward=sum(session.reward_parts.values()))
+    if session.audit:
+        audit=dict(session.tool_audit or {k:v for k,v in counts.items() if k.startswith(("legal-","issued-","probability-"))})
+        row["opportunities"]=audit
+        row["executed"]=dict(Counter(event["kind"] for event in session.world.events
+                                     if event["kind"] in ("pack","give_food","board_read","board_publish","eat","recovered")))
     if data:
         data["schema"]=591
         data["expedition"]=dict(records=session.analytics,initial=session.initial_evidence)
