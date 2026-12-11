@@ -1,0 +1,10 @@
+{
+  "declared_before_fitted_policy_final_evaluation": true,
+  "selection": "Development mean paired utility, then fewer harmful choices, then the larger abstention margin",
+  "audit": "Evaluate once on parent-disjoint Farming, Light, and Strong-night strata. No threshold tuning from the audit.",
+  "skills": "Material effect is absolute utility greater than 0.06. Report hindsight oracle capture, realized utility, harmful choices, and actual skill outcomes.",
+  "promotion": "Require an increase in full-team escapes over E0 on the fresh matched suite, no substantial survival or key-delivery regression, and retention of the established recovery and Guardian fixtures.",
+  "iterative_and_rl_gate": "No E7 or E8 scaling when development utility or fresh missions fail to justify it.",
+  "final_seed_base": 5820000,
+  "final_difficulty_seed_offsets": [0, 1000, 2000]
+}

@@ -103,6 +103,7 @@ def index_v52():
     from .v56 import LABELS as TACTICAL_LABELS, MODES as TACTICAL_MODES
     from .v57 import RUNNERS as STRATEGY_RUNNERS, ADMIN_NAMES as STRATEGY_ADMINS, TEAM as MACRO, ADMIN as RANKER
     from .v58 import RESIDUAL, RESIDUAL_NAME, RUNNERS as LONG_GAME_RUNNERS, VALUE
+    from .v581 import LABELS as SKILL_RUNNERS, ROOT as SKILL_ARTIFACTS, REFERENCE
     runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners["rebalanced"]="V5.2.1 survival pilot · learned"
@@ -117,11 +118,13 @@ def index_v52():
         runners.update({k:v for k,v in STRATEGY_RUNNERS.items() if k=="control57" or (ROOT/MACRO).is_file()})
         paths={"d0":REBALANCED_CHECKPOINT,"d1":MACRO,"d2":MACRO,"d3":VALUE}
         runners.update({k:v for k,v in LONG_GAME_RUNNERS.items() if (ROOT/paths[k]).is_file()})
+        runners.update({k:v for k,v in SKILL_RUNNERS.items() if
+                        (ROOT/(paths[REFERENCE[k]] if k in REFERENCE else SKILL_ARTIFACTS/(k+".json"))).is_file()})
     strategy_admins={k:v for k,v in STRATEGY_ADMINS.items() if k!="ranking57" or (ROOT/RANKER).is_file()}
     if (ROOT/RESIDUAL).is_file():
         strategy_admins["residual58"]=RESIDUAL_NAME
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for version in ("v52","v521","v53","v54","v55","v56","v57","v58")
+                                 for version in ("v52","v521","v53","v54","v55","v56","v57","v58","v581")
                                  for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
                 runners=runners,
                 wardens={**{k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
@@ -143,6 +146,7 @@ def browser_v52(data):
     from .v57_world import setup57
     from .v58 import RESIDUAL, VALUE, RUNNERS as LONG_GAME_RUNNERS, match as long_match, plan_model
     from .v58_world import setup58
+    from .v581 import LABELS as SKILL_RUNNERS, match as skill_match, setup_arm
     index=index_v52()
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
@@ -165,7 +169,7 @@ def browser_v52(data):
     wgen=available(ROOT,"warden").get(warden) if mode=="hidden" else None
     agen=available(ROOT,"administrator").get(admin)
     if (runner=="rebalanced" or runner in MODES or runner in EVACUATION_LABELS or runner in TACTICAL_MODES
-        or runner in STRATEGY_RUNNERS or runner in LONG_GAME_RUNNERS or gen or wgen or agen) and economy!="balanced":
+        or runner in STRATEGY_RUNNERS or runner in LONG_GAME_RUNNERS or runner in SKILL_RUNNERS or gen or wgen or agen) and economy!="balanced":
         raise ValueError("This checkpoint uses the Balanced economy")
     rules=setup(size,preset,mode,population,economy=economy,gates=data["gates"],communication=data["communication"],
                 capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
@@ -175,9 +179,9 @@ def browser_v52(data):
     if agen:
         from .v53_admin import AdminController,load_admin
         decider=AdminController(load_admin(ROOT/agen.checkpoint))
-    if admin=="residual58" and runner not in LONG_GAME_RUNNERS:
+    if admin=="residual58" and runner not in LONG_GAME_RUNNERS and runner not in SKILL_RUNNERS:
         raise ValueError("The residual Administrator requires a V5.8 Runner")
-    if runner in STRATEGY_RUNNERS or runner in LONG_GAME_RUNNERS:
+    if runner in STRATEGY_RUNNERS or runner in LONG_GAME_RUNNERS or runner in SKILL_RUNNERS:
         expanded,budget=data.get("dynamic",True),data.get("admin_budget",6)
         if type(expanded) is not bool or type(budget) is not int or budget not in (3,6,8):
             raise ValueError("Choose a wall budget of 3, 6 or 8")
@@ -185,6 +189,13 @@ def browser_v52(data):
             raise ValueError("Legacy walls use the three-edit budget and a legacy Administrator")
         if agen:
             raise ValueError("Use V5.3 transferred for the expanded legal menu")
+        if runner in SKILL_RUNNERS:
+            opts=setup_arm(runner,preset,size=size,budget=budget,dynamic=expanded,mode=mode,population=population,
+                           gates=rules.gates,communication=rules.communication,capabilities=rules.capabilities,
+                           farming=rules.farming,access_keys=rules.access_keys,predator=predator,
+                           training_modules=training_modules)
+            return skill_match(seed,opts,load52(ROOT/REBALANCED_CHECKPOINT),arm=runner,admin=admin,
+                               warden="learned" if wgen else warden,record=True)[1]
         make_settings=setup58 if runner in LONG_GAME_RUNNERS else setup57
         settings=make_settings(preset,size,budget,expanded,mode=mode,population=population,
                          gates=rules.gates,communication=rules.communication,capabilities=rules.capabilities,

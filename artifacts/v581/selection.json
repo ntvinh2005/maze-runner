@@ -1,0 +1,26 @@
+{
+  "e3": {
+    "checkpoint": "e3-a.json",
+    "seed": 58131,
+    "dev_mean": 0.039537052315769386,
+    "margin": 0.025
+  },
+  "e4": {
+    "checkpoint": "e4-a.json",
+    "seed": 58131,
+    "dev_mean": 0.0,
+    "margin": 0.24
+  },
+  "e5": {
+    "checkpoint": "e5-a.json",
+    "seed": 58131,
+    "dev_mean": 7.578950700056004e-06,
+    "margin": 0.025
+  },
+  "e6": {
+    "checkpoint": "e6-a.json",
+    "seed": 58131,
+    "dev_mean": 0.015683846371497827,
+    "margin": 0.24
+  }
+}

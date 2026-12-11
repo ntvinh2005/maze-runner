@@ -175,12 +175,14 @@ def summary(s):
 
 
 def verify52(data):
-    if data["schema"] not in (52,57,58) or data["source"]!="simulation":
+    if data["schema"] not in (52,57,58,581) or data["source"]!="simulation":
         raise ValueError("Expected a supported survival simulation recording")
     decode_edit=lambda edit:tuple(map(tuple,edit))
-    if data["schema"] in (57,58):
+    if data["schema"] in (57,58,581):
         from .v57_world import decode_edit
-        if data["schema"]==58:
+        if data["schema"]==581:
+            from .v581_world import Rules581 as Rules, make_world
+        elif data["schema"]==58:
             from .v58_world import Rules58 as Rules, make_world
         else:
             from .v57_world import Rules57 as Rules, make_world
@@ -198,7 +200,7 @@ def verify52(data):
         raise ValueError("V5.2 initial world mismatch")
     for frame in data["frames"]:
         s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
-        if data["schema"] in (57,58):
+        if data["schema"] in (57,58,581):
             w.advance_admin()
         if frame["edit"] is not None:
             w.edit(decode_edit(frame["edit"]),w.options())

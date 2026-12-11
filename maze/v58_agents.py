@@ -183,24 +183,33 @@ class ValueMind(MacroMind):
     def goal_distribution(self,model,rows,state,extra):
         return super().goal_distribution(model,rows[:self.base_count],state,extra)
 
+    def candidate_features(self,v,option,independent):
+        return option_features(self,v,option,independent)
+
+    def reference_index(self,v):
+        return None
+
     def select_goal(self,v,goals,logits,rng,sample):
+        weights=getattr(self.value_model,"weights",WEIGHTS)
         baseline=super(MacroMind,self).select_goal(v,goals[:self.base_count],logits,rng,sample)
         independent=goals[baseline]
         self.options_now[0]=replace(self.options_now[0],point=independent.target)
         options=self.options_now
         result=0
         values=None
-        if self.capture or self.value_model is not None:
-            matrix=np.stack([option_features(self,v,o,independent) for o in options])
+        if self.capture or self.value_model is not None and len(options)>1:
+            matrix=np.stack([self.candidate_features(v,o,independent) for o in options])
             self.features_now=matrix
         if self.forced_index is not None:
             result=self.forced_index
         elif self.value_model is not None and len(options)>1:
             values=self.value_model.values(matrix)
-            scores=values@WEIGHTS
+            scores=values@weights
             result=int(scores.argmax())
             if scores[result]<self.value_model.margin:
                 result=0
+        elif not self.capture and (reference:=self.reference_index(v)) is not None:
+            result=reference
         elif self.scorer is not None and not self.capture:
             old=self.scorer.choose(v,self.pending_messages)
             result=next((i for i,o in enumerate(options) if (o.choice.action,o.choice.task,o.choice.peer,o.choice.speak)==
@@ -211,7 +220,7 @@ class ValueMind(MacroMind):
         self.selected_goal_index=picked.goal_index
         if self.diagnostics:
             considered=[i for i in range(1,len(options)) if i!=result]
-            alt=max(considered,key=lambda i:float(values[i]@WEIGHTS)) if values is not None and considered else None
+            alt=max(considered,key=lambda i:float(values[i]@weights)) if values is not None and considered else None
             self.decision=dict(action=self.macro.action,task=self.macro.task,peer=self.macro.peer,
                                baseline=independent.kind,
                                value=[float(x) for x in values[result]] if values is not None else None,
