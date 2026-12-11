@@ -68,3 +68,11 @@ The first 16 Stage B episodes contained 1,132 legal pack-agent-ticks and four le
 Browser smoke verification passed for the Hunger-only HUD, starving Runner recovery, Daily Debrief, the legacy 41 × 41 WebGL replay, strategic inspector and real browser-generated matches. Historical recordings remain playable. The Arena preview at port 8793 uses the historical selected checkpoint.
 
 To restore the interim Stage B checkpoint on another checkout, copy `stage-b-publication.pt` to `stage-b.pt` in the continuation directory, then use the Stage B resume command above. Prefer the most recent intact live checkpoint when it is available.
+
+## Strong-night Arena preview
+
+The replay `current-31-strong-night.json` is a sampled 31 × 31 Hunger-only match from the 100,817-tick checkpoint. It uses a separate demonstration seed, two daytime creatures and seven active at night. At tick 126 the Guardian restrains an adjacent creature for three ticks. All five Runners were eliminated by tick 386. This recording shows a current learned checkpoint executing real actions under nighttime pressure. It is outside the fixed development panel and is a demonstration of replay and encounter behavior.
+
+```powershell
+python -m maze.v591 --size 31 --seed 124591067 --preset strong-night --runner born-learned --checkpoint artifacts/v591/actor.100000.pt --sample --out artifacts/v591/recordings/current-31-strong-night.json
+```
