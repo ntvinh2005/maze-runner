@@ -53,3 +53,9 @@ Each arm ran eight matched diagnostic layouts across Single and official Light. 
 | 250K | 13 / 14 | 16 / 17 | 5 / 6 | 0 / 0 |
 
 The ranking leaves all three historical actor checkpoints untouched. The confirmed resumption and live learning results are reported separately from these frozen comparisons.
+
+## Verified overnight start
+
+The first live aggregate-critic batch inherited the 253,215-tick actor, critic, optimizer and RNGs. It saved at 256,449 ticks and 3,276 cumulative updates, adding 3,234 on-policy ticks and 41 updates at 31.4 ticks/s. Three of eight episodes reached full escape, all in Farming. The Single creature episodes added successful key deliveries, with no full escape in this batch. These are training outcomes. No candidate was selected or evaluated at this point.
+
+`aggregate-start-published.pt` and its hash manifest capture this first batch independently of the live `aggregate.pt` writer. `frozen-development-published.json` contains the 32 completed evaluation runs of the 253K initialization under the selected tactical and observation conditions. It remains separate from actor training outcomes.
