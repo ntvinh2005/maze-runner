@@ -1,0 +1,50 @@
+{
+  "ticks": 253215,
+  "updates": 3235,
+  "stage_b_gate": {
+    "pass_gate": true,
+    "normal_episodes": 33,
+    "full_escapes": 27,
+    "key_deliveries": 32,
+    "finite_metrics": true,
+    "finite_weights": true
+  },
+  "continuation_gate": {
+    "pass_gate": false,
+    "strata": [
+      {
+        "size": 25,
+        "early": {
+          "n": 9,
+          "full": 0.0,
+          "delivery": 0.3333333333333333,
+          "deaths": 3.7777777777777777
+        },
+        "recent": {
+          "n": 19,
+          "full": 0.0,
+          "delivery": 0.42105263157894735,
+          "deaths": 3.3157894736842106
+        },
+        "improves": false
+      },
+      {
+        "size": 31,
+        "early": {
+          "n": 8,
+          "full": 0.0,
+          "delivery": 0.5,
+          "deaths": 3.5
+        },
+        "recent": {
+          "n": 12,
+          "full": 0.0,
+          "delivery": 0.5833333333333334,
+          "deaths": 3.3333333333333335
+        },
+        "improves": false
+      }
+    ]
+  },
+  "exit_code": 0
+}

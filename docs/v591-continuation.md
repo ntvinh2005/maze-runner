@@ -85,3 +85,27 @@ Development seed 105591452 uses the same 17 × 17 Farming layout, Hunger-only ph
 python -m maze.v591 --size 17 --seed 105591452 --preset farming --runner born-learned --checkpoint artifacts/v591/actor.50000.pt --out artifacts/v591/recordings/dev-17-greedy-50k.json
 python -m maze.v591 --size 17 --seed 105591452 --preset farming --runner born-learned --checkpoint artifacts/v591/actor.100000.pt --out artifacts/v591/recordings/dev-17-greedy-100k.json
 ```
+
+## Completed 250K block
+
+Stage B completed at 253,215 cumulative environment ticks and 3,235 updates. Completing the last eight-rollout batch took it past the round-number target. Stage B added 152,398 environment ticks, 1,853 updates, 344 complete rollouts, 538,693 active-agent ticks and 469,179 sampled actor records in 5,343.60 seconds on CPU (28.5 ticks/s). The continuation from 50,960 added 202,255 environment ticks and 2,525 updates in about 1 hour 52 minutes of trainer time.
+
+Normal starts produced 138/282 full escapes and 217/282 key deliveries. Authentic resets produced 24/62 full escapes and 49/62 key deliveries. Nine packs executed in normal starts and four in resets. All three food transfers occurred in assistance resets. The outcomes and exposure were logged separately in the cohort CSVs.
+
+The independent 32-layout development panel finished all 352 scheduled runs. Frozen C2 was deterministic. Learned checkpoints were evaluated in both modes. No final-test seeds were used.
+
+| Policy | Greedy full escapes | Sampled full escapes | Sampled individual escapes | Sampled key deliveries |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen C2 | 10/32 | — | — | — |
+| Initialization | 3/32 | 14/32 | 96 | 24 |
+| 50,960 | 3/32 | 17/32 | 101 | 24 |
+| 100,817 | 6/32 | 18/32 | 106 | 24 |
+| 253,215 | 4/32 | 18/32 | 107 | 25 |
+
+Sampled Farming at 25 improved from 6/8 at 100K to 8/8 at 250K. Sampled Farming at 31 fell from 4/8 to 2/8. Three matched sampled wins and three matched sampled losses cancel at panel level. Greedy lost two full escapes relative to 100K. No checkpoint earned a full escape in the eight Light layouts. All six final sampled packing events came from Sable in one 31 × 31 Light layout. Sable consumed them at the pantry without departing between meals. This was repeated local consumption with no observed expedition benefit. No food transfers occurred across the development panel.
+
+The predeclared 500K gate compared same-size early and recent normal-start Light rollouts. Full escapes remained zero. Key delivery rose from 3/9 to 8/19 on 25 and from 4/8 to 7/12 on 31. Both gains were below the 15-point threshold and the trainer exited successfully at 250K. A0 remains the official champion and the earlier Arena selection is retained.
+
+The full panel is `development-final.json`. The completion decision is `qualification.json`. `stage-b.250000.pt` contains the actor, critic, optimizer, RNG state and curriculum counters. `stage-b-final.json` verifies that published checkpoint. The checkpoint was checked against the live final state, including tensors and optimizer slots. To resume the archived state without overwriting it, copy it to `stage-b.pt` and use the Stage B resume command with a new higher tick target if a later experiment justifies continuation.
+
+In `dev-31-light-rations-250k.json`, Nettle proposes a joint exploration objective at tick 138 and Sable accepts at 141. Both reach the agreed field target by 143. Ember unlocks the exit at 207. The match finishes with three survivors and two escapes. The pantry sequence starts at tick 699. The replay reconstructs from the 250K milestone on development seed 105595339.
