@@ -49,7 +49,7 @@ def main():
             return sum(r.get(field,0) for r in runs)
         def count(kind):
             return sum(r.get("executed",{}).get(kind,0) for r in runs)
-        rows.append(dict(stage=stage,batch_start_band=milestone,size=size,difficulty=preset,start=start,
+        rows.append(dict(stage=stage,checkpoint_tick_band=milestone,size=size,difficulty=preset,start=start,
                          rollouts=len(runs),complete_episodes=len(done),environment_ticks=total("ticks"),
                          preparation_ticks=total("prefix_ticks"),active_agent_ticks=total("decisions"),
                          full_escapes=sum(r["full"] for r in done),key_deliveries=sum(r["opened"] for r in done),
@@ -63,6 +63,8 @@ def main():
                          completed_packs=count("pack") if any("executed" in r for r in runs) else "",
                          completed_transfers=count("give_food") if any("executed" in r for r in runs) else "",
                          board_reads=count("board_read") if any("executed" in r for r in runs) else "",
+                         board_publishes=count("board_publish") if any("executed" in r for r in runs) else "",
+                         recorded_recoveries=count("recovered") if any("executed" in r for r in runs) else "",
                          starvation_ticks=total("starvation_ticks") if any("starvation_ticks" in r for r in runs) else ""))
     write_csv(RUN/"training-by-cohort.csv",rows)
     write_csv(RUN/"training-by-batch.csv",[dict(stage=stage,ticks=tick,start=start,

@@ -56,3 +56,15 @@ The exact resume command reached 100,817 cumulative environment ticks and 1,382 
 | Reset | 25 | Navigation | 8 | 7 | 8 |
 
 The supervisor observed 27 full escapes and 32 deliveries in 33 recent normal-start episodes, confirmed finite metrics and weights, and launched Stage B with the remaining local budget. Stage B retains the same reward, Hunger-only physics and factorized actor. The fixed development panel is independent of this transition decision.
+
+## Stage B interim publication
+
+`artifacts/v591/continuation/stage-b-publication.pt` is a verified resumable copy taken at 108,231 cumulative ticks and 1,478 updates. The live trainer writes separately to `stage-b.pt`. Through this publication the new stage ran 7,414 environment ticks, 96 optimizer updates, and 16 complete episodes in 368.75 seconds (20.1 ticks/s while development evaluation was also running). Normal starts completed 7/13 full escapes and 11/13 key deliveries. Authentic reset starts completed 1/3 full escapes and 3/3 deliveries. The three resets were pantry, carrying, and commitment.
+
+The first 16 Stage B episodes contained 1,132 legal pack-agent-ticks and four legal transfer-agent-ticks. The summed assigned masses were 0.209 for packing and 0.059 for transfer. Neither action was issued or executed in that sample. The bottleneck remains both coverage of useful assistance and very low pack selection probability. Board reads and publications executed, and comparative early-checkpoint results are required before attributing board use to PPO.
+
+`development-progress.json` is a partial fixed-panel snapshot. In its completed 17 and 25 Farming cells, C2 achieved 7/8 and 3/8 full escapes. At 50K the learned policy reached 2/8 and 1/8 greedy, and 8/8 and 7/8 sampled. The initialization reached 3/8 and 0/8 greedy, and 7/8 and 6/8 sampled. These eight-seed cells are development evidence. The remaining rows and later checkpoints are evaluated by the independent queue.
+
+Browser smoke verification passed for the Hunger-only HUD, starving Runner recovery, Daily Debrief, the legacy 41 × 41 WebGL replay, strategic inspector and real browser-generated matches. Historical recordings remain playable. The Arena preview at port 8793 uses the historical selected checkpoint.
+
+To restore the interim Stage B checkpoint on another checkout, copy `stage-b-publication.pt` to `stage-b.pt` in the continuation directory, then use the Stage B resume command above. Prefer the most recent intact live checkpoint when it is available.
