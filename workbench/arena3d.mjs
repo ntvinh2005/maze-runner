@@ -10,14 +10,15 @@ const primaryKinds=new Set(["key_discovered","key_acquired","exit_discovered","e
   "hold","climb","climb_landed","sprint","warning","key_transfer","plant","tend","harvest","crop_ready",
   "eat","sleep","wake","rest","exhausted","starved","recovered","give_food","return_before_dusk","box_food",
   "request_key","key_refused","key_withheld","key_flagged","exposure","pursuit_burst",
-  "shift_warning","shift_cancelled","task_complete"]);
+  "shift_warning","shift_cancelled","task_complete","board_publish","board_read"]);
 const survivalActions=new Set(["plant","tend","harvest","eat","sleep","wake","rest","give_food","return_before_dusk"]);
 let index,v5,v52,replay,view,conversation,cursor=0,playing=false,selected=Number(query.get("runner"))||0,last=0,events=[];
 const roleModes=["marked","mystery","director"];
 let roleMode=roleModes.includes(query.get("reveal"))?query.get("reveal"):"marked";
 let roleVisible=true;
-const survivalSchema=replay=>[52,57,58,581,59].includes(replay.schema);
-const expeditionRunner=id=>id.startsWith("expedition-");
+const survivalSchema=replay=>[52,57,58,581,59,591].includes(replay.schema);
+const bornRunner=id=>id.startsWith("born-");
+const expeditionRunner=id=>id.startsWith("expedition-")||bornRunner(id);
 const longGameRunner=id=>["d0","d1","d2","d3","e0","e1","e2","e3","e4","e5","e6","e7"].includes(id);
 const strategyRunner=id=>["macro57","bounded57","control57"].includes(id)||longGameRunner(id)||expeditionRunner(id);
 let sceneClass,quality=["low","medium","high","flat"].includes(query.get("quality"))?query.get("quality"):"medium";
@@ -127,6 +128,8 @@ function say(e){
     case "sleep": return name+" went to sleep in the Glade";
     case "wake": return name+" got up";
     case "rest": return name+" stopped to rest";
+    case "board_publish": return name+" posted a report at the Glade";
+    case "board_read": return name+" read "+(e.records?.length??0)+" board reports";
     case "exhausted": return name+" ran out of energy";
     case "starved": return name+" is too hungry to move";
     case "recovered": return name+" can move again";
@@ -144,7 +147,7 @@ function notice(value){
 }
 function check(data){
   if(data?.schema===1)return verify(data);
-  if(![4,5,52,57,58,581,59].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
+  if(![4,5,52,57,58,581,59,591].includes(data?.schema)||data.source!=="simulation"||!Array.isArray(data.frames)||!data.frames.length||
      !Array.isArray(data.events)||data.board?.length!==data.rules?.size||!data.layout?.gates||
      !data.initial?.positions||!data.outcome)throw new Error("This file is missing V4 replay data.");
   return data;
@@ -264,13 +267,15 @@ async function load(data,label){
   $("recording").textContent=label;
   $("seed").textContent="SEED "+replay.seed+"  ·  "+replay.rules.size+"×"+replay.rules.size;
   $("policy").textContent=replay.policies.runner+"  /  "+replay.policies.admin+
-    (survivalSchema(replay)?"  ·  "+({"balanced":"Balanced economy","legacy":"Legacy economy","activity-based":"Activity-based energy"}[replay.rules.economy]??"Survival economy"):"");
+    (survivalSchema(replay)?"  ·  "+({"balanced":"Balanced economy","legacy":"Legacy economy","activity-based":"Activity-based energy","hunger-only":"Hunger-only"}[replay.rules.economy]??"Survival economy"):"");
   $("timeline").max=replay.frames.length;
   conversation=new Conversation(replay);
-  $("conversation").hidden=![5,52,57,58,581,59].includes(replay.schema);
-  $("plan-inspector").hidden=![58,581,59].includes(replay.schema);
+  $("conversation").hidden=![5,52,57,58,581,59,591].includes(replay.schema);
+  $("plan-inspector").hidden=![58,581,59,591].includes(replay.schema);
   $("plan-inspector").open=initial&&!$("plan-inspector").hidden&&query.get("inspect")==="1";
   $("survival-panel").hidden=!survivalSchema(replay)||!replay.rules.needs;
+  $("energy-row").hidden=replay.rules.economy==="hunger-only";
+  if(replay.schema===591)$("economy").value=replay.rules.economy;
   $("camera").querySelector('[value="farm"]').hidden=!survivalSchema(replay)||!replay.layout.farm.length;
   $("camera").querySelector('[value="shelter"]').hidden=!survivalSchema(replay);
   if($("camera").selectedOptions[0]?.hidden)$("camera").value="aerial";
@@ -300,12 +305,13 @@ function update(){
   if(!replay)return;
   const tick=Math.floor(cursor),s=at(replay,tick),r=replay.rules;
   if(survivalSchema(replay)&&r.needs){
-    for(const key of ["satiety","energy"]){
+    const hungerOnly=r.economy==="hunger-only";
+    for(const key of hungerOnly?["satiety"]:["satiety","energy"]){
       const number=Math.round(s[key][selected]);
       $(key).value=number;
       $(key+"-text").textContent=number+"/100";
     }
-    const state=s.health[selected]===0?"Eliminated":s.escaped[selected]?"Escaped":s.starved[selected]?"Too hungry":
+    const state=s.health[selected]===0?"Eliminated":s.escaped[selected]?"Escaped":s.starved[selected]?(hungerOnly?"Starving · slow movement":"Too hungry"):
       s.exhausted[selected]?"Exhausted":s.activity[selected]==="sleep"?"Sleeping":s.activity[selected]==="rest"?"Resting":"Awake";
     const goal=replay.frames[tick-1]?.goals?.[selected];
     const strategy=replay.frames[tick-1]?.strategy54?.[selected];
@@ -327,7 +333,10 @@ function update(){
     const coordinated=commitment?" · "+(TASK_NAMES[commitment.kind]??commitment.kind)+" with "+
       NAMES[commitment.initiator===selected?commitment.partner:commitment.initiator]:
       planning?.action==="TASK_PROPOSAL"?" · Proposing "+(TASK_NAMES[planning.task]??planning.task):"";
-    $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+
+    const cap=replay.characters?.[selected]?.capability;
+    const ability=cap==="guardian"?(s.cooldowns?.[selected]?" · Restraint in "+s.cooldowns[selected]+" ticks":" · Restraint ready"):
+      cap==="climber"&&s.climbs_left?" · "+s.climbs_left[selected]+" climb left":"";
+    $("activity").textContent=state+" · "+s.health[selected]+" HP · "+s.ration[selected]+" ration"+ability+
       (goal?" · "+goal:"")+decision+exitKnowledge+doorAction+maneuver+coordinated+reroute;
     const sleeping=s.activity.filter(a=>a==="sleep").length;
     const resting=s.activity.filter(a=>a==="rest").length;
@@ -433,7 +442,8 @@ function labelFor(path){
     conversation:"V5 · Acknowledged report",scout:"V5 · Scout's discovery",guardian:"V5 · Guardian restraint",
     climber:"V5 · Climber crossing",sprinter:"V5 · Sprint before dusk",sentinel:"V5 · Sentinel warning"};
   const file=path.split("/").at(-1).replace(".json","");
-  return path.includes("/v59/")?"V5.9 · "+file.replaceAll("-"," "):
+  return path.includes("/v591/")?"V5.9.1 · "+file.replaceAll("-"," "):
+    path.includes("/v59/")?"V5.9 · "+file.replaceAll("-"," "):
     path.includes("/v581/")?"V5.8.1 · "+file.replaceAll("-"," "):
     path.includes("/v58/")?"V5.8 · "+file.replaceAll("-"," "):
     path.includes("/v57/")?"V5.7 · "+file.replaceAll("-"," "):
@@ -465,6 +475,13 @@ function updatePlanInspector(tick){
     ROUTE_UPDATE:"Report blocked route",pack:"Pack a ration",eat_store:"Eat at the pantry",
     eat_ration:"Eat carried ration",rest:"Rest",return_home:"Return to the Glade",shorten:"Shorten expedition"})[action]??action;
   const option=replay.expedition?.records[tick-1]?.options?.[selected];
+  if(option&&replay.schema===591){
+    const pretty=x=>String(x??"").replaceAll("_"," ");
+    $("plan-decision").textContent="Goal · "+pretty(option.goal)+"  /  Commitment · "+pretty(option.commitment);
+    $("plan-values").textContent="Speech · "+pretty(option.speech)+"  /  Interaction · "+pretty(option.interaction);
+    $("admin-values").textContent="Executed · "+pretty(option.executed_tool)+(option.tactical_override?" · C2 tactical override":" · C2 navigation");
+    return;
+  }
   if(option){
     $("plan-decision").textContent=(option.event+" · "+option.kind+" · "+(option.selected??"")).replaceAll("_"," ");
     $("plan-values").textContent=(option.eta==null?"":("Estimated travel "+option.eta+" ticks · "))+
@@ -504,7 +521,10 @@ function matchupOptions(){
   const runners={...version?.runners}, wardens={...(survival?v52?.wardens:v5?.saboteurs)};
   const currentRunner=$("runner").value;
   const admins={...(survival?v52?.admins??index.admins:index.admins)};
-  if(survival){
+  if(survival&&$("economy").value==="hunger-only"){
+    for(const key of Object.keys(runners))if(!bornRunner(key))delete runners[key];
+  }else if(survival){
+    delete runners["born-learned"];
     for(const key of Object.keys(runners))if(strategyRunner(key)&&!expeditionRunner(key)&&$("economy").value!=="balanced")delete runners[key];
   }
   if(survival&&$("economy").value==="legacy"){
@@ -522,6 +542,7 @@ function matchupOptions(){
   if(survival&&runners.rebalanced)$("runner").value="rebalanced";
   if(runners[currentRunner])$("runner").value=currentRunner;
   if(survival&&$("economy").value==="activity-based"&&!expeditionRunner($("runner").value))$("runner").value="expedition-c2";
+  if(survival&&$("economy").value==="hunger-only"&&!bornRunner($("runner").value))$("runner").value=runners["born-learned"]?"born-learned":"born-c2";
   strategyOptions();
   $("population").disabled=legacy||mode==="classic"||hidden;
   if(mode==="classic")$("population").value="4";
@@ -635,6 +656,7 @@ try{
   const catalog=[...(v52?.recordings??[]),...(v5?.recordings??[]),...index.recordings,...index.legacy];
   options($("library"),Object.fromEntries(catalog.map(path=>[path,labelFor(path)])));
   const path=catalog.find(path=>path.endsWith("/"+query.get("replay"))||path===query.get("replay"))
+    ??catalog.find(path=>path.endsWith("/born-17-after.json"))
     ??catalog.find(path=>path.endsWith("/expedition-41.json"))
     ??catalog.find(path=>path.endsWith("/personal-preparation.json"))
     ??catalog.find(path=>path.endsWith("/integrated-skill-run.json"))

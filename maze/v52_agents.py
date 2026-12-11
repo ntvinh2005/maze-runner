@@ -198,7 +198,7 @@ class Mind52(Mind5):
             goals=[g for g in goals if g.kind!="key"]
         n=v["needs"]
         recovery=n and n["recovery_actions"]
-        if recovery and (n["exhausted"] or n["starved"]):
+        if recovery and (n["exhausted"] or n["starved"] and not v.get("slow_starvation")):
             goals=[g for g in goals if not g.route]
         goals=self.prepare_goals(v,goals,risk)
         rows,state,extra=self.features52(v,goals,risk)
@@ -229,7 +229,7 @@ class Mind52(Mind5):
         tool_is_sampled=True
         move,boost=0,0
         route=g.route
-        can_walk=not recovery or n["activity"]=="awake" and not n["exhausted"] and not n["starved"]
+        can_walk=not recovery or n["activity"]=="awake" and not n["exhausted"] and (not n["starved"] or v.get("slow_starvation"))
         if can_walk and not v["climbing"] and route:
             if manhattan(route[0],self.position)==2:
                 target=translate(route[0],self.origin)

@@ -1,0 +1,10 @@
+{
+  "seed": 82059914,
+  "frames": 125,
+  "digest": "bfadd28e07aa708c47b6d6081d5227232e5a310c0532cb92b636dc0acafbae3a",
+  "checkpoint": {
+    "sha256": "a192258338dc5579672cd535ca2338baba8df440a7d6310a2d0f87fc48ef8eaf",
+    "ticks": 25791,
+    "name": "actor.best.pt"
+  }
+}

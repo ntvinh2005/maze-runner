@@ -175,12 +175,14 @@ def summary(s):
 
 
 def verify52(data):
-    if data["schema"] not in (52,57,58,581,59) or data["source"]!="simulation":
+    if data["schema"] not in (52,57,58,581,59,591) or data["source"]!="simulation":
         raise ValueError("Expected a supported survival simulation recording")
     decode_edit=lambda edit:tuple(map(tuple,edit))
-    if data["schema"] in (57,58,581,59):
+    if data["schema"] in (57,58,581,59,591):
         from .v57_world import decode_edit
-        if data["schema"]==59:
+        if data["schema"]==591:
+            from .v591_world import Rules591 as Rules, make_world
+        elif data["schema"]==59:
             from .v59_world import Rules59 as Rules, make_world
         elif data["schema"]==581:
             from .v581_world import Rules581 as Rules, make_world
@@ -200,20 +202,20 @@ def verify52(data):
     if (w.board.tolist()!=data["board"] or digest(w.initial)!=digest(data["initial"])
         or digest(layout(w))!=digest(data["layout"]) or cast(w)!=data["characters"]):
         raise ValueError("V5.2 initial world mismatch")
-    if data["schema"]==59 and digest(w.evidence)!=digest(data["expedition"]["initial"]):
+    if data["schema"] in (59,591) and digest(w.evidence)!=digest(data["expedition"]["initial"]):
         raise ValueError("Initial expedition evidence mismatch")
     for frame in data["frames"]:
         s.transitions+=sum(w.active(i) for i in range(len(w.positions)))
-        if data["schema"] in (57,58,581,59):
+        if data["schema"] in (57,58,581,59,591):
             w.advance_admin()
         if frame["edit"] is not None:
             w.edit(decode_edit(frame["edit"]),w.options())
         actions=[Action(**dict(a,aim=None if a["aim"] is None else tuple(a["aim"]))) for a in frame["actions"]]
-        if data["schema"]==59:
+        if data["schema"] in (59,591):
             from .v59_world import loyal_reward, reward_snapshot
             before=reward_snapshot(w)
         w.step5(actions)
-        if data["schema"]==59:
+        if data["schema"] in (59,591):
             report=data["expedition"]["records"][w.tick-1]
             _, reward=loyal_reward(w,before)
             if any(digest(report[key])!=digest(value) for key,value in

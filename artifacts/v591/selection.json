@@ -1,0 +1,69 @@
+{
+  "source": "actor.25000.pt",
+  "scores": [
+    {
+      "milestone": 10000,
+      "full": 0,
+      "escaped": 17,
+      "delivery": 5,
+      "deaths": 0
+    },
+    {
+      "milestone": 25000,
+      "full": 3,
+      "escaped": 20,
+      "delivery": 5,
+      "deaths": 0
+    },
+    {
+      "milestone": 50000,
+      "full": 1,
+      "escaped": 18,
+      "delivery": 5,
+      "deaths": 0
+    }
+  ],
+  "panel": [
+    [
+      17,
+      "farming",
+      72761200
+    ],
+    [
+      17,
+      "farming",
+      72761201
+    ],
+    [
+      17,
+      "navigation",
+      72761000
+    ],
+    [
+      17,
+      "navigation",
+      72761001
+    ],
+    [
+      25,
+      "farming",
+      72841200
+    ],
+    [
+      25,
+      "farming",
+      72841201
+    ],
+    [
+      25,
+      "navigation",
+      72841000
+    ],
+    [
+      25,
+      "navigation",
+      72841001
+    ]
+  ],
+  "rule": "full escapes, individual escapes, key deliveries, fewer deaths, earliest milestone"
+}

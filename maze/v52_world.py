@@ -288,8 +288,11 @@ class World52(World5):
     def stationary_tool(self,kind):
         return super().stationary_tool(kind) or kind in SURVIVAL_TOOLS
 
+    def locomotion_allowed(self,i):
+        return not self.rules.needs or (self.activity[i]=="awake" and not self.exhausted[i] and not self.starved[i])
+
     def locomotion(self,i,move):
-        if self.rules.needs and (self.activity[i]!="awake" or self.exhausted[i] or self.starved[i]):
+        if not self.locomotion_allowed(i):
             return False
         before=self.positions[i]
         moved=super().locomotion(i,move)
@@ -407,6 +410,12 @@ class World52(World5):
         scale=self.rules.passive_scale
         self.energy[i]=max(0,self.energy[i]-scale*self.rules.awake_energy-steps*self.rules.movement_energy)
 
+    def needs_fatigue(self,i):
+        return self.energy[i]<(10 if self.exhausted[i] else .01)
+
+    def heal_ready(self,i,p,resting,sleeping):
+        return self.home(p) and (resting or sleeping) and self.satiety[i]>40 and self.energy[i]>35
+
     def advance_needs(self):
         if not self.rules.needs:
             return
@@ -437,7 +446,7 @@ class World52(World5):
                 self.change_energy(i,recovery,age)
             else:
                 self.awake_cost(i,steps)
-            fatigue=self.energy[i]<(10 if self.exhausted[i] else .01)
+            fatigue=self.needs_fatigue(i)
             hunger=self.satiety[i]<.01
             if fatigue and not self.exhausted[i]:
                 self.event("exhausted",runner=i,cell=p)
@@ -452,7 +461,7 @@ class World52(World5):
             self.exhausted[i],self.starved[i]=fatigue,hunger
             self.metrics["exhausted_ticks"]+=fatigue
             self.metrics["hungry_ticks"]+=hunger
-            heal=self.home(p) and (resting or sleeping) and self.satiety[i]>40 and self.energy[i]>35
+            heal=self.heal_ready(i,p,resting,sleeping)
             self.heal_time[i]=self.heal_time[i]+1 if heal else 0
             if self.heal_time[i]>=16 and self.health[i]<self.max_health[i]:
                 self.heal_time[i]=0
@@ -467,7 +476,7 @@ class World52(World5):
         attempts=0
         if self.rules.track_needs and self.rules.needs:
             attempts=sum(bool(a.move) and self.active(i) and
-                         (self.exhausted[i] or self.starved[i] or self.activity[i]!="awake")
+                         not self.locomotion_allowed(i)
                          for i,a in enumerate(actions[:self.rules.population]))
         super().step5(actions)
         if self.rules.track_needs:

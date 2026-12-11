@@ -72,8 +72,9 @@ class TimedNavigation:
         self.risk=risk
         self.tick=v["tick"]
         self.stagger=v["stagger"]
+        self.hunger_stride=v.get("hunger_stride",1)
         self.scheduled=v["scheduled"]
-        self.sprinter=v["capability"]=="sprinter"
+        self.sprinter=v["capability"]=="sprinter" and not v.get("severe_hunger")
         self.climber=v["capability"]=="climber"
         self.waking=bool(v["needs"] and v["needs"]["activity"]!="awake")
         self.limit=self.tick+v["remaining"]
@@ -102,7 +103,7 @@ class TimedNavigation:
     def walk_tick(self,tick):
         # V5 decrements stagger before locomotion; prior values 3 and 1 skip a move.
         tick=max(tick,self.tick+int(self.waking))
-        while self.stagger>tick-self.tick and (self.stagger-(tick-self.tick)-1)%2==0:
+        while tick%self.hunger_stride or (self.stagger>tick-self.tick and (self.stagger-(tick-self.tick)-1)%2==0):
             tick+=1
         return tick
 

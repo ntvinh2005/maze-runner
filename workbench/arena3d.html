@@ -51,7 +51,7 @@
         <summary>Glade &amp; selected Runner</summary>
         <div class="need-bars">
           <label>Satiety <meter id="satiety" min="0" max="100" low="30" value="0"></meter><output id="satiety-text"></output></label>
-          <label>Energy <meter id="energy" min="0" max="100" low="30" value="0"></meter><output id="energy-text"></output></label>
+          <label id="energy-row">Energy <meter id="energy" min="0" max="100" low="30" value="0"></meter><output id="energy-text"></output></label>
         </div>
         <p id="activity"></p><p id="glade-stock"></p><ul id="crop-status"></ul>
       </details>
@@ -106,7 +106,7 @@
         <label id="survival-preset-row">Survival scenario<select name="preset" id="survival-preset"><option value="light">Light survival</option><option value="navigation">Navigation</option><option value="needs">Needs without farming</option><option value="farming">Calm farming</option><option value="standard">Standard nights</option><option value="strong-night">Strong nights</option><option value="integrated">Integrated survival</option><option value="predator-night">Predator night · experimental</option></select></label>
         <label id="predator-row" hidden>Night creature behavior<select name="predator"><option value="branches">Search nearby branches</option><option value="coverage">Patrol memory</option><option value="burst">Short pursuit burst</option><option value="combined">Combined experiment</option></select></label>
         <label class="check" id="module-row" hidden><input type="checkbox" name="training_modules"> Training wall modules · experimental</label>
-        <label id="economy-row">Survival economy<select name="economy" id="economy"><option value="activity-based">Activity-based · V5.9</option><option value="balanced" selected>Balanced · V5.2.1</option><option value="legacy">Legacy · V5.2</option></select></label>
+        <label id="economy-row">Survival economy<select name="economy" id="economy"><option value="hunger-only">Hunger-only · V5.9.1</option><option value="activity-based">Activity-based · V5.9</option><option value="balanced" selected>Balanced · V5.2.1</option><option value="legacy">Legacy · V5.2</option></select></label>
         <label>Scenario seed<input name="seed" type="number" min="0" max="2147483647" value="8104" required></label>
         <label>Day length<select name="schedule"><option value="standard">48 daylight + 24 night</option><option value="long">60 daylight + 24 night</option></select></label>
         <label>Graphics<select name="quality" id="quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="flat">2D fallback</option></select></label>
@@ -114,7 +114,7 @@
         <label class="check"><input type="checkbox" name="food"> Enable shared food supply</label>
         <label class="check" id="voice-row"><input type="checkbox" name="communication" checked> Enable local dialogue</label>
         <label class="check" id="abilities-row"><input type="checkbox" name="capabilities" checked> Enable specialist abilities</label>
-        <label class="check" id="shared-board-row" hidden><input type="checkbox" name="shared_board"> Glade map board · experimental</label>
+        <label class="check" id="shared-board-row" hidden><input type="checkbox" name="shared_board" checked> Glade map board · experimental</label>
         <label class="check" id="farming-row"><input type="checkbox" name="farming" checked> Enable working farms</label>
       </div>
       <p id="match-status" role="status">The simulator runs the match, then opens its recording in the arena.</p>

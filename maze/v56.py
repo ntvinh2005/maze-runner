@@ -118,10 +118,13 @@ class Mind56(EvacuationMind):
     def decide(self,v,messages,tools,*args,**kwargs):
         self.option_logits=None
         action,entry,belief=super().decide(v,messages,tools,*args,**kwargs)
+        return self.execute(v,tools,action),entry,belief
+
+    def execute(self,v,tools,action):
         plan=self.routes[self.last_goal.target]
         step=Step(action.move,action.boost,action.tool)
         n=v["needs"]
-        can_walk=not (v["climbing"] or n and (n["activity"]!="awake" or n["starved"] or n["exhausted"]))
+        can_walk=not (v["climbing"] or n and (n["activity"]!="awake" or (n["starved"] and not v.get("slow_starvation")) or n["exhausted"]))
         # The parent maps geometric paths to actions. Respect the timed plan's
         # actual first substep, including intentional waits and climb duration.
         if can_walk and (tools[step.tool][0] not in STATIONARY or tools[step.tool][0]=="climb") and plan.first:
@@ -164,7 +167,7 @@ class Mind56(EvacuationMind):
             self.timeline=dict(planner=self.variant,goal=self.last_goal.kind,planned=original.move,
                                move=step.move,tool=tools[step.tool][0],resumed=resumed,tactical=intervention,
                                forecast=estimate(plan,self.known_home(),v,self.nav))
-        return replace(action,move=step.move,boost=step.boost,tool=step.tool),entry,belief
+        return replace(action,move=step.move,boost=step.boost,tool=step.tool)
 
 
 class Session56(Session55):

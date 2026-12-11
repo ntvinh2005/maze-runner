@@ -124,7 +124,7 @@ class Evasion:
         p=self.nav.mind.position
         n=self.view["needs"]
         kind=tools[baseline.tool][0]
-        if kind in CRITICAL_TOOLS or self.view["climbing"] or n and (n["exhausted"] or n["starved"]):
+        if kind in CRITICAL_TOOLS or self.view["climbing"] or n and (n["exhausted"] or (n["starved"] and not self.view.get("slow_starvation"))):
             return baseline,None
         tracks=tuple((j,((q,1. if age==self.tick else .58),)) for j,q,age in self.observations)
         if n and n["activity"]!="awake":

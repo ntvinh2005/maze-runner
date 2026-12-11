@@ -83,6 +83,33 @@ function stats(parent,rows){
   for(const [k,v] of rows)dl.append(element("dt",k),element("dd",String(v)));
   parent.append(dl);
 }
+function satietyTimeline(parent,r,i,start,end){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 420 110");
+  svg.setAttribute("aria-label","Satiety over the selected period");
+  const make=(tag,attrs,text)=>{
+    const node=document.createElementNS(svg.namespaceURI,tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    if(text)node.textContent=text;
+    svg.append(node);
+  };
+  for(const satiety of [0,15,40,100]){
+    const y=95-.78*satiety;
+    make("line",{x1:32,y1:y,x2:410,y2:y,stroke:satiety===15?"#d69b69":"#456064",
+      "stroke-dasharray":satiety===15?"4 4":"none"});
+    make("text",{x:4,y:y+3,fill:"#dbcfc0","font-size":10},String(satiety));
+  }
+  const points=[];
+  for(let t=start;t<=end;t++){
+    const state=at(r,t);
+    if(state.health?.[i]<=0||state.escaped?.[i])break;
+    const x=32+378*(t-start)/Math.max(1,end-start);
+    const y=95-.78*(state.satiety?.[i]??0);
+    points.push(x.toFixed(1)+","+y.toFixed(1));
+  }
+  make("polyline",{points:points.join(" "),fill:"none",stroke:"#f1d38b","stroke-width":2});
+  parent.append(svg);
+}
 function section(parent,label){
   const node=element("section","","debrief-section");
   node.append(element("h3",label));
@@ -352,17 +379,29 @@ export class Debrief {
     const changes=rec.flatMap(f=>f.knowledge?.[i]?.tiles??[]);
     const walk=r.expedition?rec.reduce((sum,f)=>sum+f.walks[i].length,0):"Unavailable";
     const status=b.escaped[i]?"Escaped":b.health?.[i]===0?"Eliminated":title(b.activity?.[i]??"Active");
+    const hungerOnly=r.rules.economy==="hunger-only";
+    const activeTicks=r.frames.slice(start,end).filter(f=>!f.state.escaped[i]&&f.state.health?.[i]>0).length;
+    const hungerStats=[["Meals",scoped.filter(e=>e.kind==="eat").length],
+      ["Rations packed",scoped.filter(e=>e.kind==="pack").length],
+      ["Rations shared",scoped.filter(e=>e.kind==="give_food"&&e.runner===i).length],
+      ["Starving ticks",r.frames.slice(start,end).filter(f=>f.state.starved?.[i]&&!f.state.escaped[i]&&f.state.health[i]>0).length],
+      ["Recoveries",scoped.filter(e=>e.kind==="recovered").length],
+      ["Steps per active tick",typeof walk==="number"&&activeTicks?n(walk/activeTicks):"Unavailable"],
+      ["Keys acquired",scoped.filter(e=>e.kind==="key_acquired").length],
+      ["Exit unlocks",scoped.filter(e=>e.kind==="exit_unlocked").length]];
     stats(this.body,[["Capability",title(r.characters[i].capability)],["Status",status],
-      ["Health",n(a.health?.[i])+" → "+n(b.health?.[i])],["Energy",n(a.energy?.[i])+" → "+n(b.energy?.[i])],
+      ["Health",n(a.health?.[i])+" → "+n(b.health?.[i])],
+      ...(hungerOnly?hungerStats:[["Energy",n(a.energy?.[i])+" → "+n(b.energy?.[i])]]),
       ["Satiety",n(a.satiety?.[i])+" → "+n(b.satiety?.[i])],["Rations",b.ration?.[i]??"Unavailable"],
       ["Walking and sprint steps",walk],["New navigable cells",r.expedition?changes.filter(x=>x[3]&&x[2]!=="wall").length:"Unavailable"],
       ["Messages sent",scoped.filter(e=>e.kind==="speech"&&e.runner===i).length],
       ["Messages received",scoped.filter(e=>e.kind==="speech_delivered"&&e.receiver===i).length],
       ["Damage events",scoped.filter(e=>e.kind==="hit").length]]);
     renderTracks(section(this.body,"Activity distribution"),r,start,end,byTick,i);
-    const ledger=section(this.body,"Energy ledger");
-    if(!r.expedition)ledger.append(element("p","Energy causes were not recorded."));
-    else{
+    if(hungerOnly)satietyTimeline(section(this.body,"Satiety timeline"),r,i,start,end);
+    const ledger=hungerOnly?null:section(this.body,"Energy ledger");
+    if(ledger&&!r.expedition)ledger.append(element("p","Energy causes were not recorded."));
+    else if(ledger){
       const entries=rec.flatMap(f=>f.energy[i]);
       const movement=Object.entries(CAUSES).map(([k,label])=>[label,n(entries.filter(a=>a[0]===k).reduce((s,a)=>s+a[2],0))]);
       const nominal=entries.reduce((s,a)=>s+a[1],0),actual=entries.reduce((s,a)=>s+a[2],0);
@@ -386,9 +425,10 @@ export class Debrief {
     const own=r.frames[end-1]?.strategy?.runners?.[i]?.plans??[];
     for(const p of own)plans.append(element("p",title(p.kind)+" #"+p.id+" · "+p.status+
       " · "+cell(p.target)+" · T"+p.created+"–"+p.expires));
-    const options=rec.flatMap(f=>f.options[i]??[]).filter(p=>p.event!=="continue");
-    for(const opt of options.slice(-40).reverse())this.event(plans,opt.tick+1,i,title(opt.event)+" · "+
-      title(opt.selected??opt.kind)+(opt.eta==null?"":" · "+opt.eta+" tick ETA")+
+    const options=rec.flatMap(f=>f.options[i]??[]).filter(p=>(p.event??p.commitment)!=="continue"||
+      (p.speech&&p.speech!=="NO_MESSAGE")||(p.interaction&&p.interaction!=="none"));
+    for(const opt of options.slice(-40).reverse())this.event(plans,(opt.tick??end-1)+1,i,title(opt.event??opt.commitment)+" · "+
+      title(opt.selected??opt.kind??opt.goal)+(opt.speech&&opt.speech!=="NO_MESSAGE"?" · "+title(opt.speech):"")+(opt.interaction&&opt.interaction!=="none"?" · "+title(opt.interaction):"")+(opt.eta==null?"":" · "+opt.eta+" tick ETA")+
       (opt.target?" · "+cell(opt.target):"")+(opt.tactical_override?" · tactical override":""));
     const latest=section(this.body,"Notable events");
     for(const e of scoped.filter(e=>!["speech","speech_delivered","sprint"].includes(e.kind)).slice(-40).reverse())

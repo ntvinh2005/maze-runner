@@ -106,6 +106,8 @@ def index_v52():
     from .v581 import LABELS as SKILL_RUNNERS, ROOT as SKILL_ARTIFACTS, REFERENCE
     from .v59 import CHECKPOINT as EXPEDITION_ACTOR, RUNNERS as EXPEDITION_RUNNERS
     from .v59_world import ECONOMY as ACTIVITY
+    from .v591 import CHECKPOINT as BORN_ACTOR, RUNNERS as BORN_RUNNERS
+    from .v591_world import HUNGER
     runners={k:v for k,v in TEAM.items() if k!="learned" or (ROOT/CHECKPOINT).is_file()}
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners["rebalanced"]="V5.2.1 survival pilot · learned"
@@ -125,17 +127,19 @@ def index_v52():
     if (ROOT/REBALANCED_CHECKPOINT).is_file():
         runners.update({k:v for k,v in EXPEDITION_RUNNERS.items()
                         if k!="expedition-learned" or (ROOT/EXPEDITION_ACTOR).is_file()})
+    if (ROOT/REBALANCED_CHECKPOINT).is_file():
+        runners.update({k:v for k,v in BORN_RUNNERS.items() if k!="born-learned" or (ROOT/BORN_ACTOR).is_file()})
     strategy_admins={k:v for k,v in STRATEGY_ADMINS.items() if k!="ranking57" or (ROOT/RANKER).is_file()}
     if (ROOT/RESIDUAL).is_file():
         strategy_admins["residual58"]=RESIDUAL_NAME
     return dict(recordings=sorted(p.relative_to(ROOT).as_posix()
-                                 for version in ("v52","v521","v53","v54","v55","v56","v57","v58","v581","v59")
+                                 for version in ("v52","v521","v53","v54","v55","v56","v57","v58","v581","v59","v591")
                                  for p in (ROOT/f"artifacts/{version}/recordings").glob("*.json")),
                 runners=runners,
                 wardens={**{k:v for k,v in WARDENS.items() if k!="learned" or (ROOT/WARDEN).is_file()},
                          **generations("warden")},
                 admins={**ADMINS,**generations("administrator")},strategy_admins=strategy_admins,
-                presets=PRESETS,economies={**ECONOMIES,ACTIVITY:"Activity-based · V5.9"},matches=True)
+                presets=PRESETS,economies={**ECONOMIES,ACTIVITY:"Activity-based · V5.9",HUNGER:"Hunger-only · V5.9.1"},matches=True)
 
 
 def browser_v52(data):
@@ -154,6 +158,8 @@ def browser_v52(data):
     from .v581 import LABELS as SKILL_RUNNERS, match as skill_match, setup_arm
     from .v59 import RUNNERS as EXPEDITION_RUNNERS, match as expedition_match
     from .v59_world import CALENDAR, ECONOMY as ACTIVITY, setup59
+    from .v591 import RUNNERS as BORN_RUNNERS, match as born_match
+    from .v591_world import HUNGER, setup591
     index=index_v52()
     size,seed,population=data.get("size"),data.get("seed"),data.get("population")
     preset,mode=data.get("preset"),data.get("mode")
@@ -172,7 +178,7 @@ def browser_v52(data):
         or type(training_modules) is not bool
         or any(type(data.get(key)) is not bool for key in ("gates","communication","capabilities","farming"))):
         raise ValueError("Invalid V5.2 matchup options")
-    if runner in EXPEDITION_RUNNERS:
+    if runner in EXPEDITION_RUNNERS or runner in BORN_RUNNERS:
         expanded,budget=data.get("dynamic",True),data.get("admin_budget",6)
         if type(expanded) is not bool or type(budget) is not int or budget not in (3,6,8):
             raise ValueError("Choose a wall budget of 3, 6 or 8")
@@ -180,17 +186,24 @@ def browser_v52(data):
             raise ValueError("Legacy walls use three edits and a legacy Administrator")
         if admin.startswith("evolution-") or warden.startswith("evolution-"):
             raise ValueError("Choose a supported historical or algorithmic Expedition opponent")
-        board=data.get("shared_board",False)
+        board=data.get("shared_board",runner in BORN_RUNNERS)
         if type(board) is not bool:
             raise ValueError("Shared map board must be on or off")
-        rules=setup59(preset,size,economy=economy,budget=budget,dynamic=expanded,shared_board=board,
+        if economy==HUNGER and runner not in BORN_RUNNERS:
+            raise ValueError("Choose a Born to Learn Runner for Hunger-only rules")
+        if runner=="born-learned" and economy!=HUNGER:
+            raise ValueError("This factorized checkpoint was trained under Hunger-only rules")
+        setup_rules=setup591 if runner in BORN_RUNNERS else setup59
+        rules=setup_rules(preset,size,economy=economy,budget=budget,dynamic=expanded,shared_board=board,
                       mode=mode,population=population,discovery_log=True,
                       gates=data["gates"],communication=data["communication"],
                       capabilities=data["capabilities"],farming=data["farming"] and preset not in ("navigation","needs"),
                       predator=predator,training_modules=training_modules)
+        if runner in BORN_RUNNERS:
+            return born_match(seed,rules,runner,admin,warden,record=True)[1]
         return expedition_match(seed,rules,load52(ROOT/REBALANCED_CHECKPOINT),runner,
                                 admin,warden,record=True)[1]
-    if size>31 or economy==ACTIVITY:
+    if size>31 or economy in (ACTIVITY,HUNGER):
         raise ValueError("Select a V5.9 Expedition Runner for this size or economy")
     gen=available(ROOT,"loyal").get(runner)
     wgen=available(ROOT,"warden").get(warden) if mode=="hidden" else None

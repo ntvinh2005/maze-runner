@@ -120,7 +120,7 @@ export class Scene {
     this.spawnMarks=replay.events.filter(e=>e.kind==="spawn");
     this.build();
     this.runners=replay.initial.positions.map((_,i)=>runner(this.world,replay.characters?.[i]?.color??COLORS[i]));
-    if([52,57,58,581,59].includes(replay.schema))for(const cat of this.runners){
+    if([52,57,58,581,59,591].includes(replay.schema))for(const cat of this.runners){
       cat.ration=mesh(unit,mat("#d7b27a"),cat.body,.125,.23,-.04,.15,.13,.15,false);
     }
     this.keys=(replay.initial.access_keys??[null]).map(()=>keyDevice(this.world));
@@ -265,8 +265,8 @@ export class Scene {
         const at=point(p,c);mesh(unit,mat("#ba9b62"),world,at.x,.013,at.z,.49,.026,.49);
       }
     }
-    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,![52,57,58,581,59].includes(r.schema));
-    if([52,57,58,581,59].includes(r.schema))this.plots=community(world,r.layout,c);
+    if(this.v4&&r.layout.glade>=2)this.camp=settlement(world,this.quality,![52,57,58,581,59,591].includes(r.schema));
+    if([52,57,58,581,59,591].includes(r.schema))this.plots=community(world,r.layout,c);
     if(r.rules.shared_board){
       mesh(unit,mat("#765d44"),world,.24,.38,.34,.08,.76,.07);
       mesh(unit,mat("#37595b"),world,.02,.57,.34,.55,.38,.06);
@@ -519,7 +519,7 @@ export class Scene {
       this.trace.scale.y=height;
       this.traceMat.opacity=.44+.27*Math.sin(animate*7)**2;
     }
-    if((mode==="farm"||mode==="shelter")&&[52,57,58,581,59].includes(r.schema)){
+    if((mode==="farm"||mode==="shelter")&&[52,57,58,581,59,591].includes(r.schema)){
       const tile=mode==="farm"?(r.layout.farm[1]??r.layout.store):
         a.activity?.[observer]==="sleep"?a.positions[observer]:r.layout.beds[0];
       const target=point(tile,this.center,.08);
