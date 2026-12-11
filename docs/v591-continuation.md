@@ -76,3 +76,12 @@ The replay `current-31-strong-night.json` is a sampled 31 × 31 Hunger-only matc
 ```powershell
 python -m maze.v591 --size 31 --seed 124591067 --preset strong-night --runner born-learned --checkpoint artifacts/v591/actor.100000.pt --sample --out artifacts/v591/recordings/current-31-strong-night.json
 ```
+
+## Matched relay replay
+
+Development seed 105591452 uses the same 17 × 17 Farming layout, Hunger-only physics and greedy policy execution for both checkpoints. At 50,960 ticks the team spends 208 inhabitant-ticks farming, never unlocks the exit and ends with all five alive inside. At 100,817 ticks Nettle sends the exit position at tick 61, Fen relays it at 64, and Sable relays the same report at 67. The key custody lease had expired at tick 52. Fen acquires the dropped key at 65 and opens the exit at 83. All five have escaped by tick 112. The relay is directly recorded. This selected seed does not isolate its causal contribution to the outcome.
+
+```powershell
+python -m maze.v591 --size 17 --seed 105591452 --preset farming --runner born-learned --checkpoint artifacts/v591/actor.50000.pt --out artifacts/v591/recordings/dev-17-greedy-50k.json
+python -m maze.v591 --size 17 --seed 105591452 --preset farming --runner born-learned --checkpoint artifacts/v591/actor.100000.pt --out artifacts/v591/recordings/dev-17-greedy-100k.json
+```
